@@ -15,7 +15,6 @@ import { useSidebarShortcuts } from '@renderer/hooks/useSidebarShortcuts'
 import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
 import { webviewRuntimeService } from '@renderer/services/WebviewRuntimeService'
-import { getAppEdition } from '@renderer/utils/appEdition'
 import { miniAppIdFromTabUrl, miniAppResourceKey } from '@renderer/utils/miniAppKeepAlive'
 import { createSidebarShortcutTarget, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
 import { DataApiErrorFactory, isDataApiError, toDataApiError } from '@shared/data/api/errors'
@@ -144,7 +143,7 @@ async function settleAndInvalidate(
 
 export const useMiniApps = (options: { enabled?: boolean } = {}) => {
   const queryEnabled = options.enabled ?? true
-  const appEdition = getAppEdition()
+  const appEdition = __APP_EDITION__
   const { data, isLoading, error, mutate: refetch } = useQuery('/mini-apps', { enabled: queryEnabled })
   const { i18n: i18nInstance } = useTranslation()
   const language = i18nInstance.language
@@ -182,8 +181,8 @@ export const useMiniApps = (options: { enabled?: boolean } = {}) => {
       ? 'CN'
       : miniAppRegionSetting === 'auto'
         ? (detectedRegion ?? 'CN')
-        : miniAppRegionSetting === 'CN' || miniAppRegionSetting === 'Global'
-          ? miniAppRegionSetting
+        : miniAppRegionSetting === 'Global'
+          ? 'Global'
           : 'CN'
 
   // Auto-detect region once per session
@@ -215,7 +214,7 @@ export const useMiniApps = (options: { enabled?: boolean } = {}) => {
     const visibleApps = [...enabled, ...pinned]
     const regionFiltered = filterByRegion(visibleApps, effectiveRegion)
     const editionFiltered = filterByEdition(regionFiltered, appEdition)
-    return editionFiltered.sort((a, b) => (a.orderKey < b.orderKey ? -1 : a.orderKey > b.orderKey ? 1 : 0))
+    return editionFiltered.sort(compareOrderKey)
   }, [appEdition, enabled, effectiveRegion, pinned])
   const disabledApps = useMemo(
     () => filterByEdition(filterByRegion(disabled, effectiveRegion), appEdition),

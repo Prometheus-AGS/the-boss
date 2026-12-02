@@ -25,9 +25,8 @@ Generates `.kbd-orchestrator/phases/<phase-name>/reflection.md` summarizing:
 ## Contract accuracy (VLBV)
 
 Reflection measures how accurate the phase's adopted contract was, so the next
-phase's spec starts from real numbers. Read the counts from the closure packet
-(`closure-packet.md`, `closure.json`), `boundary-results.json`, the contract
-lineage and the KBD journal — never estimate:
+phase's spec starts from real numbers. Read the counts from contract lineage and the KBD journal. For legacy phases also
+use the closure packet and boundary results. Record unavailable metrics as unknown.
 
 | Metric | Value |
 | --- | --- |
@@ -50,10 +49,9 @@ The phase must have completed the B4 sequence
 ([`kbd-process-orchestrator/references/boundaries.md`](../kbd-process-orchestrator/references/boundaries.md)):
 
 - Every change implemented (`implementation_status: COMPLETE` in `progress.json`)
-- The boundary packet ran once (plus any authorized B5 repair) and
-  `boundary-results.json` exists
+- The boundary packet ran once, plus any authorized B5 repair. For native scenario admission, read the journal’s scenario receipts and terminal decision. For legacy phases, read `boundary-results.json`.
 - The cumulative B4 step-5 QA and adversarial review ran (or carry a signed waiver)
-- `scripts/kbd-phase-close-eval.mjs` wrote the closure object and `closure-packet.md`
+- The native close result or the legacy closure object and `closure-packet.md` identify the disposition.
 - After CLOSED: OpenSpec changes verified and archived through `kbd-apply`; native
   changes moved to `.kbd-orchestrator/changes/archive/<date>-<id>/`
 
@@ -96,7 +94,7 @@ Use the canonical phase name from the argument or `current-waypoint.json`. Emit 
    inspected directly, without reopening or replaying their tasks. Use
    `--repair` only for supported active-phase drift. Keep separately waived or
    deferred acceptance and certification visible; reconciliation does not pass them.
-4. **Read the closure packet and boundary results** — `closure-packet.md`, `closure.json`, `boundary-results.json` and the B4 step-5 QA/review receipts; compute the contract-accuracy metrics
+4. **Read native receipts and the terminal decision for scenario admission.** For a legacy phase use `closure-packet.md`, `closure.json`, `boundary-results.json` and the B4 step-5 QA/review receipts; compute the contract-accuracy metrics
 5. **Load all change data** — from `openspec/changes/archive/` if OpenSpec,
    or `.kbd-orchestrator/changes/archive/` if native KBD
 6. **Write reflection** to `.kbd-orchestrator/phases/<phase>/reflection.md`

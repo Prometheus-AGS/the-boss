@@ -11,6 +11,14 @@ What each merge actually hit. Rules belong in [the playbook](./upstream-merges.m
 this page is history and carry-over. Newest entry first. The `upstream-merge` skill
 appends here as its last step.
 
+## 2026-12-02 — upstream v2.2.6 (`daf4eb1a0d`)
+
+- **Taken:** 426 upstream commits through `daf4eb1a0d`. Retained the fork's 2.2.52 application version and release identity. Added the upstream 2.2.4–2.2.6 notes to the bundled history.
+- **Runtime:** integrated the upstream execution, reply-part ledger, and local-agent changes with the existing UAR and DeepSeek Harness drivers. Preserved the UAR instance and BossFang connection configuration, channel permissions, and runtime-specific MCP tool visibility.
+- **Persistence:** preserved the SQL and journal entries already shipped by The Boss, including migrations 0042 and 0043. Carried forward the upstream schema changes in new migrations with snapshots that retain the MCP server working directory.
+- **Packaging:** adopted the upstream runtime workspace builds and Pi ACP bundle. Retained the Boss customer release pipeline and explicit China package entry points.
+- **Integrations:** pinned published Mini Skills 1.23.1 at `4d1138253e` and synchronized the 106-skill mirror. UAR 1.4.0-rc.6 remains pinned because 1.4.0-rc.7 has no release tag or desktop payload records. Compass and Surreal Memory Server match their source repositories' current main commits.
+
 ## 2026-11-24 — upstream v2.2.3 (`514d3cb0ef`)
 
 - **Taken:** 164 upstream commits after reconciling local main with the published Boss 2.2.51 tree. The local candidate is The Boss 2.2.52.

@@ -75,7 +75,9 @@ When('the operator runs the export command', function () {
 
 Then('the exported file contains exactly those {int} records', function (count) {
   const rows = JSON.parse(readFileSync(join(this.scratchRoot, 'out.json'), 'utf8'));
-  assert.equal(rows.length, count); // independent expected value from the fixture, never from the product
+  // expectedRecords comes from the adopted fixture, captured before running the CLI.
+  assert.equal(this.expectedRecords.length, count);
+  assert.deepEqual(rows, this.expectedRecords);
 });
 ```
 

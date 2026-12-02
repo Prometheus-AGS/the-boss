@@ -97,8 +97,8 @@ exception.
 |---|---|---|
 | Before generation: choose what to verify | the `value-scenario-discovery` skill | Calibrated scenario candidates → the phase's adopted contract (`scenarioMatrix`, `boundaryPacket`), adopted with `node <pack-root>/scripts/kbd-contract-adopt.mjs` (`--lint-only` runs the adoption lint alone) |
 | After all production is written | the `bdd-cucumber-js` skill in `author-only` mode | Features, real assertions, steps — not run |
-| B4 / B5 | the `value-scenario-verify` skill, after `node <pack-root>/scripts/kbd-boundary-authorize.mjs --phase <id> --authorizer <who>` | `boundary-results.json` with one verdict per scenario: PASS, FAIL, BLOCKED or NOT_EXERCISED |
-| Closure | `node <pack-root>/scripts/kbd-phase-close-eval.mjs --phase <id>` (via `kbd-execute` / `kbd-reflect`) | Closure object (`closure.json`) and `closure-packet.md` |
+| B4 / B5 | the `value-scenario-verify` skill, after `node <pack-root>/scripts/kbd-boundary-authorize.mjs --phase <id> --authorizer <who>` | Native checker and control receipts for `scenarioAdmission`; legacy phases record per-scenario verdicts in `boundary-results.json` |
+| Closure | `node <pack-root>/scripts/kbd-phase-close-eval.mjs --phase <id>` (via `kbd-execute` / `kbd-reflect`) | Native terminal decision for `scenarioAdmission`; legacy closure object and packet |
 
 The verdict vocabulary is exactly those four words. Implementation complete,
 behavior accepted, release eligible and release authorized are four separate states.

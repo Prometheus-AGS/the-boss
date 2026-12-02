@@ -82,6 +82,7 @@ Run `pnpm install` first (Node and pnpm versions are pinned in `package.json` â€
 
 ### Testing
 
+- **Local PR validation**: when implementing, fixing, creating, or updating a PR, use per-project wrappers with explicit test file paths, e.g. `pnpm test:main <test-file>` or `pnpm test:renderer <test-file>` (likewise `test:aicore`, `test:shared`, `test:pkg:ui`, `test:scripts`), or `pnpm exec vitest run <test-file>`. Include existing tests for affected consumers, not just test files modified in the diff. Never omit the file filter or run a full local suite unless the user explicitly requests it, even if a skill suggests broader validation. If scope is uncertain or no relevant tests exist, report that gap and rely on CI for broader coverage instead of falling back to a full local run. Report the exact checks run and their results in the PR.
 - Integration scenarios use Vitest 5 where the real application boundary can be driven through its project configuration.
 - **No unit-test delivery loops**: do not add or run unit, component-only, snapshot, filtered-function, or mock-only tests as delivery evidence. Existing legacy tests may remain, but their results do not prove a feature complete.
 - **No behavior-pinning tests**: a scenario whose assertion merely records current output, mock calls, or an expected value re-derived from the implementation has zero value. Exercise real input through the production boundary and assert the promised outcome. Before adding an integration scenario, state the production defect it would catch; if none, do not add it.

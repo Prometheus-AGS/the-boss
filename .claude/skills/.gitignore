@@ -15,6 +15,7 @@
 !create-skill
 !docs-governance
 !find-simplifications
+!gh-attach
 !gh-create-issue
 !gh-create-pr
 !gh-pr-review
@@ -27,3 +28,4 @@
 !upstream-merge
 !vercel-composition-patterns
 !vercel-react-best-practices
+!verification

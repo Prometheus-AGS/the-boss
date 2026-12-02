@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge, Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@cherrystudio/ui'
-import { WorkspaceSelector } from '@renderer/components/resourceCatalog/selectors'
+import { WorkspaceSelector } from '@renderer/components/resourceCatalog/WorkspaceSelector'
 import { UarTeamApprovals } from '@renderer/components/uarTeams/UarTeamApprovals'
 import { UarTeamExecutionPanel } from '@renderer/components/uarTeams/UarTeamExecutionPanel'
 import { UarTeamPeerMessages } from '@renderer/components/uarTeams/UarTeamPeerMessages'

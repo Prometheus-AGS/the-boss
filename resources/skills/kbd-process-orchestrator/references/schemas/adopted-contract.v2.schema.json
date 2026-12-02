@@ -29,6 +29,9 @@
     "closure"
   ],
   "properties": {
+    "scenarioAdmission": {
+      "$ref": "scenario-admission.v1.schema.json"
+    },
     "contractVersion": {
       "const": "2"
     },

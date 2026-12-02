@@ -28,6 +28,8 @@
 !docs-governance/**
 !find-simplifications/
 !find-simplifications/**
+!gh-attach/
+!gh-attach/**
 !gh-create-issue/
 !gh-create-issue/**
 !gh-create-pr/
@@ -52,3 +54,5 @@
 !vercel-composition-patterns/**
 !vercel-react-best-practices/
 !vercel-react-best-practices/**
+!verification/
+!verification/**

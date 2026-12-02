@@ -72,8 +72,8 @@ function linkFile(src, dest, stats) {
   const srcStat = fs.statSync(src)
   const destStat = fs.statSync(dest, { throwIfNoEntry: false })
   if (destStat) {
-    // ino is 0 on filesystems that do not report one; never treat that as a match.
-    if (srcStat.ino !== 0 && destStat.ino === srcStat.ino) return
+    // Inodes identify files only within one device. An inode of zero is unavailable.
+    if (srcStat.ino !== 0 && destStat.ino === srcStat.ino && destStat.dev === srcStat.dev) return
     // A copied bundle never matches inodes, so compare size+mtime too or every run
     // re-copies ~200MB. getTime(), since utimesSync loses sub-ms precision.
     if (destStat.size === srcStat.size && destStat.mtime.getTime() === srcStat.mtime.getTime()) return
@@ -490,14 +490,18 @@ function chmodExec(filePath) {
   if (process.platform !== 'win32') fs.chmodSync(filePath, 0o755)
 }
 
+function isNonEmptyFile(filePath) {
+  const stats = statOrNull(filePath)
+  return stats !== null && stats.isFile() && stats.size > 0
+}
+
 function isUpToDate(binaryPaths, versionPath, expectedVersion, outputDir, payloadIdentity, contentSha256) {
+  if (!binaryPaths.every(isNonEmptyFile)) return false
   if (
     contentSha256 &&
-    fs.existsSync(binaryPaths[0]) &&
     crypto.createHash('sha256').update(fs.readFileSync(binaryPaths[0])).digest('hex') !== contentSha256
   )
     return false
-  if (binaryPaths.some((binaryPath) => !fs.existsSync(binaryPath))) return false
   if (payloadIdentity) {
     try {
       const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, payloadIdentity.file), 'utf8'))
@@ -991,7 +995,9 @@ function verifyBundledBinaries(platform, arch, options = {}) {
       continue
     }
     for (const binary of pkg.binaries) {
-      if (!fs.existsSync(path.join(outputDir, binary))) problems.push(path.join(platformKey, binary))
+      if (!isNonEmptyFile(path.join(outputDir, binary))) {
+        problems.push(`${path.join(platformKey, binary)} (expected a non-empty regular file)`)
+      }
     }
     // BinaryManager refuses to extract a tool whose marker is missing, so a
     // bundle without one ships a dead toolchain and no error until runtime.
