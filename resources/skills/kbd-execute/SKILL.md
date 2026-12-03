@@ -31,7 +31,12 @@ it at `handoffs/execute.handoff.json`.
 Keep the parent Execute stage active while delegated or local work runs. Use
 `kbd-apply` task boundaries and typed KBD mutations; the runtime refreshes
 progress and waypoint projections. Resume from actual canonical work state,
-not the existence of a dispatch artifact.
+not the existence of a dispatch artifact. On start and resume, state the
+adopted outcome, its last meaningful evidence and the next authorized action
+as `kbd-apply` describes; task order serves that outcome and is not the goal.
+The same section covers the one bounded project-memory lookup made at task
+start, resume and on a material blocker: recalled lessons are evidence, add no
+gate, and never replace scope, a required control or an approval.
 
 ## Value-phase boundary (B4)
 
@@ -52,9 +57,9 @@ all phase production complete (typed KBD transitions) + contract amended to impl
   ├─ 2 freeze           candidate identities (cadence `candidate freeze` is this step)
   ├─ 3 boundary packet  adopted-contract boundaryPacket.commands, once, in order
   │                     (build → run → scenario → negativeControl) — value-scenario-verify
-  ├─ 4 record           boundary-results.json: PASS | FAIL | BLOCKED | NOT_EXERCISED + executedBy
+  ├─ 4 record           native scenario receipts, or legacy boundary-results.json with executedBy
   ├─ 5 static QA        one cumulative artifact validation (no build) + one diff-mode adversarial review
-  ├─ 6 close            scripts/kbd-phase-close-eval.mjs → closure.json + closure-packet.md
+  ├─ 6 close            scripts/kbd-phase-close-eval.mjs → native decision or legacy closure packet
   ├─ 7 after CLOSED     kbd-apply verify + archive for every change of the phase
   └─ 8 reflect          kbd-reflect (contract-accuracy metrics)
 
@@ -65,6 +70,25 @@ A CRITICAL adversarial finding at step 5 is handled the same way: record
 certification BLOCKED through typed KBD commands; fixing it is a B5 repair,
 never a free rerun.
 ```
+
+**Journal-backed scenarios.** For `scenarioAdmission`, take the selected item,
+signed authority and next action from native phase readiness. Record its checker
+gate receipt through the installed item adapter. When a signed repair names
+only a failed control, retain the positive receipt and run that control once.
+After a handoff or ambiguous response, reread the journal. An unchanged refusal
+ends dispatch and identifies the owner or evidence needed. Follow
+[the native and legacy routes](../kbd-process-orchestrator/references/boundaries.md#working-one-open-item-at-a-time)
+for evidence and closure in steps 4 and 6.
+
+**Open items (legacy version 2 contracts).** When scenarios remain open, work them one
+at a time instead of rerunning the packet: `kbd-item-run.mjs run --phase <id>
+--item <scenario>`, read the attempt's output, `record` the observed verdict,
+then call `kbd-phase-close-eval.mjs` again. Exit 8 means items are still open and
+no whole-phase decision was recorded; it lists each with its reason and next
+action. Only the selected item's commands and controls run. The first run of an
+item is B4; a rerun is B5 and needs the owner's `--boundary B5 --item <scenario>`
+authorization. Details: `references/boundaries.md`, "Working one open item at a
+time".
 
 ### Local review coverage
 
@@ -210,7 +234,7 @@ actual evidence. All of the following must hold:
    none remains pending, in progress, or blocked. Completion of one delegated
    change does not complete the parent stage.
 2. The B4 sequence (`kbd-process-orchestrator/references/boundaries.md`) has run once —
-   boundary packet, `boundary-results.json`, cumulative QA and independent review — with real receipts or an explicitly permitted signed waiver. A
+   boundary packet, native scenario receipts or legacy `boundary-results.json`, cumulative QA and independent review — with real receipts or an explicitly permitted signed waiver. A
    skip flag or `pending_review` is not a passing result. Per-change QA is forbidden.
 3. Required `kbd-apply verify` and `kbd-apply archive` operations have
    succeeded for every applicable change, including any reconciliation work
@@ -261,8 +285,8 @@ After the complete agreed production work, adopted scenario IDs may be authored
 with `bdd-cucumber-js author-only` (writes files only; `NOT_EXERCISED`). The
 contract's boundary packet is run once, at B4 after the owner's authorization
 event (`node "<package-root>/scripts/kbd-boundary-authorize.mjs" --phase "<phase>" --authorizer "<who>"`),
-through `value-scenario-verify`; its evidence goes to the existing
-`boundary-results.json` and `kbd-phase-close-eval`. A task, hour, commit,
+through `value-scenario-verify`. Read the native scenario decisions when the contract adopts
+`scenarioAdmission`. Legacy phases use `boundary-results.json` and `kbd-phase-close-eval`. A task, hour, commit,
 checkpoint or reviewer request never admits that run.
 
 ## Stage gate & handoff

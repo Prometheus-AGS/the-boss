@@ -10,7 +10,6 @@ import { ipc } from '../reusable-team-operation/scenario.mjs'
 const coverageKey = 'urn:prometheus:uar:reviewed-skill-coverage:1'
 const bindingPath = '/api/v1/collaboration/deployment-bindings'
 const sha256 = (bytes) => 'sha256:' + digest(bytes)
-const clone = (value) => JSON.parse(JSON.stringify(value))
 const canonical = (value) =>
   Array.isArray(value)
     ? value.map(canonical)
@@ -96,7 +95,7 @@ async function privateClaims({ trustedRequest, signal, workspaceId, binding, rec
     entries.some((entry) => entry.skillRef.required),
     'C15_NATIVE_REQUIRED_COVERAGE_UNAVAILABLE'
   )
-  const next = redigest({ ...clone(original.document), revision: original.revision + 1 })
+  const next = redigest({ ...original.document, revision: original.revision + 1 })
   const preflight = (document) =>
     request('POST', bindingPath + ':preflight', {
       commandId: randomUUID(),
@@ -107,14 +106,20 @@ async function privateClaims({ trustedRequest, signal, workspaceId, binding, rec
   requireFact((await preflight(next)).activationSupported === true, 'C15_NATIVE_COVERAGE_BASELINE_NOT_ADMITTED')
   for (const scenario of ['forged-closure-digest', 'missing-required-coverage']) {
     signal.throwIfAborted()
-    const document = clone(next)
-    const claims = document.extensions[coverageKey].value.entries
+    const coverage = next.extensions[coverageKey]
+    const claims = coverage.value.entries.map((entry) => ({ ...entry }))
     const index = claims.findIndex((entry) => entry.skillRef.required)
     if (scenario === 'forged-closure-digest') {
       const value = claims[index].closureDigest
       claims[index].closureDigest = 'sha256:' + (value[7] === '0' ? '1' : '0') + value.slice(8)
     } else claims.splice(index, 1)
-    const result = await preflight(document)
+    const result = await preflight({
+      ...next,
+      extensions: {
+        ...next.extensions,
+        [coverageKey]: { ...coverage, value: { ...coverage.value, entries: claims } }
+      }
+    })
     requireFact(
       result.activationSupported === false &&
         result.diagnostics?.some(
@@ -248,12 +253,16 @@ export async function runCoverageScenarios({
       entry.skillRef?.requiredTools.length
   )
   requireFact(dependency, 'C15_ACTUAL_REVIEWED_TOOL_DEPENDENCY_REQUIRED')
-  const team = clone(revision.team)
-  const member = team.members.find((item) => item.role !== 'coordinator') ?? team.members[0]
+  const { members } = revision.team
+  const member = members.find((item) => item.role !== 'coordinator') ?? members[0]
   const requiredTool = dependency.skillRef.requiredTools[0]
-  member.skills = [{ ...clone(dependency.skillRef), required: true }]
-  member.knowledge = []
-  member.tools = member.tools.filter((tool) => tool !== requiredTool)
+  const updatedMember = {
+    ...member,
+    skills: [{ ...dependency.skillRef, required: true }],
+    knowledge: [],
+    tools: member.tools.filter((tool) => tool !== requiredTool)
+  }
+  const team = { ...revision.team, members: members.map((item) => (item === member ? updatedMember : item)) }
   const authoredBefore = await ipc(evaluate, route('authoring'), {})
   const refusal = await refused(evaluate, 'save_authoring', { team, expectedRevision: revision.revision }, [
     'UAR_TEAM_SKILL_TOOLS_UNAVAILABLE'

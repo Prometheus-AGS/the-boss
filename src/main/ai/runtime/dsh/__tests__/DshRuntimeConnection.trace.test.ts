@@ -6,7 +6,12 @@ import { trace } from '@opentelemetry/api'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AgentSessionForkError, type RuntimeForkInput } from '../../fork'
-import type { AgentRuntimeConnectInput, AgentRuntimeEvent, AgentRuntimeTraceContext } from '../../types'
+import type {
+  AgentRuntimeChunkEvent,
+  AgentRuntimeConnectInput,
+  AgentRuntimeEvent,
+  AgentRuntimeTraceContext
+} from '../../types'
 
 interface FakeSpan {
   name: string
@@ -237,7 +242,7 @@ afterEach(() => {
 describe('DshRuntimeConnection tracing', () => {
   it('records the exact completed turn without a separate checkpoint request', async () => {
     const connection = await new DshRuntimeConnection(connectInput).start()
-    const events: AgentRuntimeEvent[] = []
+    const events: (AgentRuntimeEvent | AgentRuntimeChunkEvent)[] = []
     const consume = (async () => {
       for await (const event of connection.events) events.push(event)
     })()
@@ -275,7 +280,7 @@ describe('DshRuntimeConnection tracing', () => {
 
   it('holds background work until root idle and its final event boundary have both arrived', async () => {
     const connection = await new DshRuntimeDriver().connect(connectInput)
-    const events: AgentRuntimeEvent[] = []
+    const events: (AgentRuntimeEvent | AgentRuntimeChunkEvent)[] = []
     const consume = (async () => {
       for await (const event of connection.events) events.push(event)
     })()
@@ -544,7 +549,7 @@ describe('DshRuntimeConnection tracing', () => {
     vi.mocked(rm).mockClear()
     const failure = new Error('client close failed')
     if (closeFails) runtimeMocks.clientClose.mockRejectedValueOnce(failure)
-    const events: AgentRuntimeEvent[] = []
+    const events: (AgentRuntimeEvent | AgentRuntimeChunkEvent)[] = []
     const consume = (async () => {
       for await (const event of connection.events) events.push(event)
     })()
@@ -604,7 +609,7 @@ describe('DshRuntimeConnection tracing', () => {
       HOME: '/Users/tester',
       MISE_DATA_DIR: '/mock/feature.binary.data',
       MISE_CONFIG_DIR: path.normalize('/mock/feature.binary.data/config'),
-      MISE_CACHE_DIR: path.normalize('/mock/feature.binary.data/cache'),
+      MISE_CACHE_DIR: path.normalize('/mock/feature.binary.data.cache'),
       MISE_STATE_DIR: path.normalize('/mock/feature.binary.data/state'),
       MISE_SHIMS_DIR: path.normalize('/mock/feature.binary.data/shims')
     })
@@ -713,7 +718,7 @@ describe('DshRuntimeConnection tracing', () => {
     'orders a bridge-first approval after its $origin provenance (native call: $nativeCall)',
     async ({ origin, nativeCall }) => {
       const connection = await new DshRuntimeConnection(connectInput).start()
-      const events: AgentRuntimeEvent[] = []
+      const events: (AgentRuntimeEvent | AgentRuntimeChunkEvent)[] = []
       const consume = (async () => {
         for await (const event of connection.events) events.push(event)
       })()

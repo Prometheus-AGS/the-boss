@@ -131,7 +131,16 @@ repair loop, new task, new phase, publication or successor.
 
 ## Return evidence to the existing writer
 
-Write the existing `boundary-results.json` the mini evaluator already reads:
+For a phase adopting `scenarioAdmission`, submit the enrolled runner’s checker
+receipt through the installed item adapter. Read native readiness for the
+selected ID, required control, owner and next action. A signed control-only B5
+retains the accepted checker receipt and dispatches just the named comparison.
+On resume, carry the contract and calibration references, receipt IDs, failed
+attempts, consumption and unresolved effects. Reread native readiness before
+another dispatch. The native terminal event records closure. See
+[the scenario admission procedure](../kbd-process-orchestrator/references/boundaries.md#working-one-open-item-at-a-time).
+
+For a legacy phase, write the existing `boundary-results.json` the mini evaluator already reads:
 `phase`, `projectId`, `runId`, `contractDigest`, `sourceDigests`, `scenarios`
 (each with `id`, `status`, `attempted`, `observed`, `evidence`), `executedBy`
 (`harness`, `version`, `model` of the session that ran the packet) and

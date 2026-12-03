@@ -6,6 +6,7 @@ import { loggerService } from '@logger'
 import { isMcpCancellation } from '@main/ai/mcp/mcpAbort'
 import { chatErrorContext } from '@main/ai/utils/chatErrorContext'
 import { redactToShape } from '@main/ai/utils/redactToShape'
+import { stripIncompatibleSchemaPatterns } from '@main/ai/utils/toolSchema'
 import type { McpServer as McpServerEntity } from '@shared/data/types/mcpServer'
 import type { McpResource, McpTool } from '@shared/types/mcp'
 
@@ -18,6 +19,7 @@ const logger = loggerService.withContext('McpBridge')
 export interface McpBridgeOptions {
   projection?: McpOutputProjection
   interactionContext?: McpInteractionContext
+  audience?: 'model'
   /**
    * Declare `tools.listChanged` and relay cache updates as `tools/list_changed`.
    *
@@ -43,6 +45,9 @@ function toSdkTool(tool: McpTool): Tool {
   // schema; advertising it to a v1 client would trigger its incompatible validator.
   const sdkTool: Tool = stripCatalogFields(tool)
   delete sdkTool.outputSchema
+  if (sdkTool.inputSchema && typeof sdkTool.inputSchema === 'object') {
+    sdkTool.inputSchema = stripIncompatibleSchemaPatterns(sdkTool.inputSchema)
+  }
   return sdkTool
 }
 
@@ -81,7 +86,7 @@ function toSdkResourceContents(content: McpResource): ReadResourceResult['conten
 export function createMcpBridgeServer(
   mcpId: string,
   serverSnapshot?: McpServerEntity,
-  { listChanged = true, interactionContext, projection }: McpBridgeOptions = {}
+  { listChanged = true, interactionContext, audience, projection }: McpBridgeOptions = {}
 ): Server {
   const serverConfig = serverSnapshot ?? mcpServerService.findByIdOrName(mcpId)
   if (!serverConfig) {
@@ -235,7 +240,10 @@ export function createMcpBridgeServer(
 
   server.setRequestHandler('tools/list', () =>
     logged('listing tools', {}, async () => ({
-      tools: application.get('McpCatalogService').listTools(serverConfig.id, { includeDisabled: false }).map(toSdkTool)
+      tools: application
+        .get('McpCatalogService')
+        .listTools(serverConfig.id, { includeDisabled: false, audience })
+        .map(toSdkTool)
     }))
   )
 
@@ -269,6 +277,7 @@ export function createMcpBridgeServer(
         serverId: serverConfig.id,
         name: request.params.name,
         args: request.params.arguments,
+        audience,
         onProgress,
         signal,
         interactionContext,

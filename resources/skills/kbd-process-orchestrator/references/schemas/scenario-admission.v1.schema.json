@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prometheus-ags.dev/schemas/kbd/scenario-admission.v1.schema.json",
+  "title": "KBD adopted scenario admission policy",
+  "type": "object",
+  "required": [
+    "version",
+    "scenarios"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenarios": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/scenario"
+      },
+      "description": "Keys must equal the adopted scenario inventory."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "keyId": {
+      "type": "string",
+      "pattern": "^ed25519:[0-9a-f]{64}$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Project-relative file with only normal path components. The native writer checks confinement and content."
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "startingCondition",
+        "checker",
+        "predicate",
+        "controlCommandRef",
+        "controlPredicate",
+        "dependencies",
+        "environmentPath",
+        "repairPath",
+        "priority"
+      ],
+      "properties": {
+        "startingCondition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "checker": {
+          "type": "object",
+          "required": [
+            "commandRef",
+            "executableSha256",
+            "version",
+            "harnessKeyId",
+            "repairUid",
+            "runtimeInputs"
+          ],
+          "properties": {
+            "commandRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "executableSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "harnessKeyId": {
+              "$ref": "#/$defs/keyId"
+            },
+            "repairUid": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295,
+              "description": "Operator-bound Unix repair principal. The enrolled harness must establish isolated signing authority and protected checker execution."
+            },
+            "runtimeInputs": {
+              "type": "object",
+              "description": "Adopted hashes of project-relative checker inputs, including scripts and configuration. Empty for a self-contained executable.",
+              "propertyNames": {
+                "$ref": "#/$defs/path"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "predicate": {
+          "$ref": "#/$defs/predicate"
+        },
+        "controlCommandRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "environmentPath": {
+          "$ref": "#/$defs/path"
+        },
+        "repairPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Higher priority is selected first. Equal priorities use ascending scenario ID."
+        },
+        "reviewerKeyId": {
+          "$ref": "#/$defs/keyId"
+        },
+        "controlPredicate": {
+          "$ref": "#/$defs/predicate"
+        }
+      },
+      "additionalProperties": false
+    },
+    "predicate": {
+      "type": "object",
+      "required": [
+        "pointer",
+        "equals"
+      ],
+      "properties": {
+        "pointer": {
+          "type": "string",
+          "pattern": "^(?:/(?:[^~/]|~[01])*)+$",
+          "description": "JSON Pointer in the captured checker observation."
+        },
+        "equals": {
+          "not": {
+            "type": "null"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -5,16 +5,20 @@ import { PreferenceService } from '@data/PreferenceService'
 import { AgentJobsService } from '@main/ai/agents/AgentJobsService'
 import { AgentLifecycleService } from '@main/ai/agents/AgentLifecycleService'
 import { ArtifactBackfillService } from '@main/ai/agents/ArtifactBackfillService'
+import { AgentDelegationService } from '@main/ai/agentSession/AgentDelegationService'
 import { AgentSessionDeliveryService } from '@main/ai/agentSession/AgentSessionDeliveryService'
 import { AgentSessionRuntimeService } from '@main/ai/agentSession/AgentSessionRuntimeService'
 import { AgentImportService } from '@main/ai/agentSession/import/AgentImportService'
 import { AiService } from '@main/ai/AiService'
 import { ChannelManager } from '@main/ai/channels'
+import { ComposerFollowupQueueService } from '@main/ai/ComposerFollowupQueueService'
 import { TtsInferenceService } from '@main/ai/localModel'
 import { AsrInferenceService } from '@main/ai/localModel'
 import { EmbeddingInferenceService } from '@main/ai/localModel'
 import { LocalModelService } from '@main/ai/localModel'
 import { OcrInferenceService } from '@main/ai/localModel'
+import { LocalAgentMcpBridgeService } from '@main/ai/mcp/LocalAgentMcpBridgeService'
+import { McpAppViewService } from '@main/ai/mcp/McpAppViewService'
 import { McpCatalogService } from '@main/ai/mcp/McpCatalogService'
 import { McpPackageService } from '@main/ai/mcp/McpPackageService'
 import { McpRuntimeService } from '@main/ai/mcp/McpRuntimeService'
@@ -25,6 +29,7 @@ import {
   ClaudeCodeSessionStateService,
   ClaudeCodeWarmQueryManager
 } from '@main/ai/runtime/claudeCode'
+import { LocalAgentOverlayService } from '@main/ai/runtime/cli/LocalAgentOverlayService'
 import { UarSidecarService, UarTeamHostService } from '@main/ai/runtime/uar'
 import { SkillSubscriptionService } from '@main/ai/skills/SkillSubscriptionService'
 import { AiStreamManager } from '@main/ai/streamManager'
@@ -54,12 +59,15 @@ import { CherryCloudNotificationService } from '@main/services/cherryCloud/Cherr
 import { CherryCloudService } from '@main/services/cherryCloud/CherryCloudService'
 import { CherryInModelSyncService } from '@main/services/CherryInModelSyncService'
 import { CitationPreviewService } from '@main/services/CitationPreviewService'
-import { CodeCliService } from '@main/services/codeCli'
+import { CodeBuddyWebUiService } from '@main/services/CodeBuddyWebUiService'
+import { CodeCliService, LocalAgentInstallService } from '@main/services/codeCli'
 import { CommandService } from '@main/services/CommandService'
 import { ComputerUseService } from '@main/services/ComputerUseService'
+import { ConversationImportService } from '@main/services/conversationImport/ConversationImportService'
 import { ConversationNavigationService } from '@main/services/ConversationNavigationService'
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
 import { DeepSeekHarnessService } from '@main/services/deepSeekHarness'
+import { DesktopRegionService } from '@main/services/DesktopRegionService'
 import { DoctorAgentService, DoctorService } from '@main/services/diagnostics'
 import { ErrorReportingService } from '@main/services/errorReporting'
 import {
@@ -70,6 +78,8 @@ import {
   FileObservationService
 } from '@main/services/file'
 import { HermesDashboardService } from '@main/services/HermesDashboardService'
+import { LocalAgentAuthService } from '@main/services/LocalAgentAuthService'
+import { LocalAgentWebUiService } from '@main/services/LocalAgentWebUiService'
 import { LogRetentionService } from '@main/services/LogRetentionService'
 import { MainNetworkDevtoolsService } from '@main/services/mainNetworkDevtools'
 import { MainWindowService } from '@main/services/MainWindowService'
@@ -90,6 +100,8 @@ import { PythonService } from '@main/services/PythonService'
 import { QuickAssistantService } from '@main/services/QuickAssistantService'
 import { AttachmentPresenceService, RemoteAccessService } from '@main/services/remoteAccess'
 import { RuntimeQuitConfirmationService } from '@main/services/RuntimeQuitConfirmationService'
+import { SandboxDiagnosticsService } from '@main/services/SandboxDiagnosticsService'
+import { SandboxService } from '@main/services/SandboxService'
 import { ScreenshotOverlayService } from '@main/services/screenshot'
 import { ScreenshotChatService } from '@main/services/ScreenshotChatService'
 import { SelectionAgentWindowService } from '@main/services/selection/SelectionAgentWindowService'
@@ -128,6 +140,7 @@ import { WebviewService } from '@main/services/webview'
  * Value = service class constructor
  */
 export const services = {
+  ConversationImportService,
   ComputerUseService,
   AutomationReplService,
   RemoteAccessService,
@@ -151,10 +164,17 @@ export const services = {
   CommandService,
   ConversationNavigationService,
   CitationPreviewService,
+  DesktopRegionService,
   CherryCloudService,
   CherryCloudNotificationService,
   DeepSeekHarnessService,
   HermesDashboardService,
+  CodeBuddyWebUiService,
+  LocalAgentWebUiService,
+  LocalAgentInstallService,
+  LocalAgentOverlayService,
+  LocalAgentAuthService,
+  LocalAgentMcpBridgeService,
   FileManager,
   FileEditService,
   AttachmentPresenceService,
@@ -186,6 +206,8 @@ export const services = {
   PrometheusSkillPushService,
   PrometheusIntegrationService,
   PythonService,
+  SandboxService,
+  SandboxDiagnosticsService,
   TrayService,
   WebSearchService,
   WebviewService,
@@ -200,6 +222,7 @@ export const services = {
   McpPackageService,
   McpRuntimeService,
   McpCatalogService,
+  McpAppViewService,
   BinaryManager,
   BossFangService,
   OpenClawService,
@@ -209,6 +232,7 @@ export const services = {
   UarSidecarService,
   UarTeamHostService,
   AgentSessionRuntimeService,
+  AgentDelegationService,
   AgentImportService,
   AgentSessionDeliveryService,
   AgentJobsService,
@@ -219,6 +243,7 @@ export const services = {
   ClaudeCodeWarmQueryManager,
   ClaudeCodeSessionStateService,
   AiStreamManager,
+  ComposerFollowupQueueService,
   AsrInferenceService,
   TtsInferenceService,
   EmbeddingInferenceService,

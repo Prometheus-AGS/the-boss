@@ -35,6 +35,7 @@ import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
 import { mergeBinaryExecutionEnv } from '@main/utils/binaryEnv'
 import { getPathFromEnvironment, getShellEnv } from '@main/utils/shellEnv'
 import { type DshBuiltinToolDescriptor, getDshRuntimeBuiltinTools } from '@shared/ai/dshBuiltinTools'
+import { getProviderModelId } from '@shared/ai/executionIdentity'
 import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
 import type { UniqueModelId } from '@shared/data/types/model'
 import type { ReasoningEffortOption } from '@shared/types/aiSdk'
@@ -42,6 +43,7 @@ import { AsyncEventQueue } from '@shared/utils/async'
 
 import { ApiGatewayNotRunningError } from '../agentApiGateway'
 import type {
+  AgentRuntimeChunkEvent,
   AgentRuntimeConnectInput,
   AgentRuntimeConnection,
   AgentRuntimeEvent,
@@ -98,7 +100,8 @@ if (DSH_SHELL_TOOL_NAME) {
 
 export class DshRuntimeConnection implements AgentRuntimeConnection {
   private readonly generation = randomUUID()
-  private readonly eventQueue = new AsyncEventQueue<AgentRuntimeEvent>()
+  private readonly providerModelId: UniqueModelId
+  private readonly eventQueue = new AsyncEventQueue<AgentRuntimeEvent | AgentRuntimeChunkEvent>()
   private readonly sessionEventSeqs = new Map<SessionEventNotification['sessionId'], SessionEvent['seq']>()
   private readonly pendingBridgeEvents: Array<{
     event: AgentRuntimeEvent
@@ -177,6 +180,9 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
     private readonly input: AgentRuntimeConnectInput,
     private readonly onClosed: () => void = () => undefined
   ) {
+    const modelId = getProviderModelId(input.modelId)
+    if (!modelId) throw new Error('DeepSeek Harness requires a provider model')
+    this.providerModelId = modelId
     this.resumeToken = input.resumeToken
     this.traceContext = input.trace
     // Constructor-body creation: parameter properties are not yet assigned while
@@ -295,7 +301,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
     const discoverySnapshot = await captureDshConnectionSnapshot(
       this.input.sessionId,
       this.input.agentId,
-      this.input.modelId,
+      this.providerModelId,
       this.input.knowledgeBaseIds
     )
     // Settle Gateway startup before the authoritative snapshot; resolve again afterward so the
@@ -305,7 +311,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
     const snapshot = await captureDshConnectionSnapshot(
       this.input.sessionId,
       this.input.agentId,
-      this.input.modelId,
+      this.providerModelId,
       this.input.knowledgeBaseIds
     )
     const { agent, session } = snapshot
@@ -391,7 +397,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
           this.agentDataPath,
           this.input.knowledgeBaseIds,
           undefined,
-          this.input.modelId
+          this.providerModelId
         ),
         { agentsDataRoot, toolResultRoot }
       )
@@ -399,7 +405,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
       const finalSnapshot = await captureDshConnectionSnapshot(
         this.input.sessionId,
         this.input.agentId,
-        this.input.modelId,
+        this.providerModelId,
         this.input.knowledgeBaseIds
       )
       if (finalSnapshot.signature !== snapshot.signature) {
@@ -546,13 +552,16 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
    * boundary. Any spawn-frozen difference is rebuilt by the host.
    */
   async reconcile(input: {
-    modelId: UniqueModelId
+    modelId: AgentRuntimeConnectInput['modelId']
     reasoningEffort?: ReasoningEffortOption
     knowledgeBaseIds?: readonly string[]
   }): Promise<AgentRuntimeReconcileResult> {
+    const modelId = getProviderModelId(input.modelId)
+    if (!modelId) return 'invalid'
+    const snapshot = { ...input, modelId }
     const run = this.reconcileChain.then(
-      () => this.reconcileOnce(input),
-      () => this.reconcileOnce(input)
+      () => this.reconcileOnce(snapshot),
+      () => this.reconcileOnce(snapshot)
     )
     this.reconcileChain = run.catch(() => undefined)
     return run
@@ -777,7 +786,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
   }
 
   /** Stored mode overlaid with the runtime's committed plan fold (see `runtimePlanActive`). */
-  private effectivePermissionMode(): BridgePermissionMode {
+  private bridgePermissionMode(): BridgePermissionMode {
     if (this.runtimePlanActive === true) return 'plan'
     if (this.runtimePlanActive === false && this.permissionMode === 'plan') return 'default'
     return this.permissionMode
@@ -802,7 +811,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
 
   private buildPolicy(): BridgePolicy {
     return {
-      permissionMode: this.effectivePermissionMode(),
+      permissionMode: this.bridgePermissionMode(),
       disabledTools: [...this.disabledTools],
       // WORKSPACE FIRST: the plugin resolves relative tool paths against allowedRoots[0].
       allowedRoots: [this.workspacePath, this.agentDataPath],
@@ -971,6 +980,7 @@ export class DshRuntimeConnection implements AgentRuntimeConnection {
       type: 'usage',
       invocation: {
         requestId,
+        responseId: requestId,
         model: info.model?.trim() || this.modelId,
         messageAssociation: 'current-turn',
         usage: {

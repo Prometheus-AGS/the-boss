@@ -24,15 +24,15 @@
     },
     "mini": {
       "repository": "Prometheus-AGS/prometheus-skills-mini",
-      "revision": "fe31b83b498447fc477f03385b8ef4bb56045765"
+      "revision": "4d1138253e6b1d24afa2513f3076e4a41bd1d481"
     },
     "uar": {
       "repository": "Prometheus-AGS/universal-agent-runtime",
-      "revision": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e",
+      "revision": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8",
       "platformRevisions": {
-        "darwin-arm64": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e",
-        "darwin-x64": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e",
-        "win32-x64": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e"
+        "darwin-arm64": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8",
+        "darwin-x64": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8",
+        "win32-x64": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8"
       }
     },
     "surreal-memory": {
@@ -4701,12 +4701,12 @@
     },
     {
       "name": "uar-sidecar",
-      "version": "1.4.0-rc.6",
+      "version": "1.4.0-rc.7",
       "packages": {
         "darwin-arm64": {
-          "source": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e",
-          "url": "https://github.com/Prometheus-AGS/universal-agent-runtime/releases/download/boss-sidecar-darwin-arm64-v1.4.0-rc.6-84840af1ebdddee2b84d165f3d3c9eaa17030e1e/uar-sidecar-darwin-arm64.tar.gz",
-          "sha256": "7302ac8b0f726eb3688e46d0783d046c07ccc8057c332b96ea67e67ffeadfa1d",
+          "source": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8",
+          "url": "https://github.com/Prometheus-AGS/universal-agent-runtime/releases/download/boss-sidecar-darwin-arm64-v1.4.0-rc.7-ab98266c87817c5ed27d8e9edfcd2645a6143ea8/uar-sidecar-darwin-arm64.tar.gz",
+          "sha256": "1eb6455ff6be8f239de949814ed23d9eb71a160e4d4af2f8b44c4439320a8788",
           "archive": "tar.gz",
           "binaries": [
             "libcrc_fast-ea4d712710dcb5db.dylib",
@@ -4726,9 +4726,9 @@
           ]
         },
         "darwin-x64": {
-          "source": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e",
-          "url": "https://github.com/Prometheus-AGS/universal-agent-runtime/releases/download/boss-sidecar-darwin-x64-v1.4.0-rc.6-84840af1ebdddee2b84d165f3d3c9eaa17030e1e/uar-sidecar-darwin-x64.tar.gz",
-          "sha256": "ed12a9bddaa0e9671165abcd00e71baf49cafdbbbe5057e4a9ac32e3132c7e7d",
+          "source": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8",
+          "url": "https://github.com/Prometheus-AGS/universal-agent-runtime/releases/download/boss-sidecar-darwin-x64-v1.4.0-rc.7-ab98266c87817c5ed27d8e9edfcd2645a6143ea8/uar-sidecar-darwin-x64.tar.gz",
+          "sha256": "126ffcd308555af01b187c8f706d3bf7d24645a44a7ce4f87bd83b3965967289",
           "archive": "tar.gz",
           "binaries": [
             "libcrc_fast-c92e9d2cc0016db7.dylib",
@@ -4748,9 +4748,9 @@
           ]
         },
         "win32-x64": {
-          "source": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e",
-          "url": "https://github.com/Prometheus-AGS/universal-agent-runtime/releases/download/boss-sidecar-win32-x64-v1.4.0-rc.6-84840af1ebdddee2b84d165f3d3c9eaa17030e1e/uar-sidecar-win32-x64.tar.gz",
-          "sha256": "cfcd441373692821a2c1da6256487872ce08df6f32c54b44bef27310f402e0c6",
+          "source": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8",
+          "url": "https://github.com/Prometheus-AGS/universal-agent-runtime/releases/download/boss-sidecar-win32-x64-v1.4.0-rc.7-ab98266c87817c5ed27d8e9edfcd2645a6143ea8/uar-sidecar-win32-x64.tar.gz",
+          "sha256": "be1e6ef32050d5f85d384ebc6b540458a2e8569351b35bdd4a50b90eaa8df8fa",
           "archive": "tar.gz",
           "binaries": [
             "crc_fast-74bc95ada7d6f559.dll",

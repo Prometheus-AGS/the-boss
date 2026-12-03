@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applyMigrations } from '@data/db/applyMigrations'
 import { LegacyFileCleanupPolicySeeder } from '@data/db/seeding/seeders/legacyFileCleanupPolicySeeder'
 import type { DbType } from '@data/db/types'
+import { decodeUarSessionPlacement, encodeUarSessionPlacement } from '@main/ai/runtime/uar/uarSessionPlacement'
 
 /**
  * Do migrations that rebuild populated tables preserve real data and derive
@@ -59,6 +60,14 @@ describe('applyMigrations over a populated database', () => {
   let tempDir: string
   let sqlite: Database.Database
   let db: DbType
+
+  function insertPrePartStorageRoot(sessionId: string) {
+    sqlite
+      .prepare(`INSERT INTO agent_session_message
+      (id, session_id, role, data, status, created_at, updated_at)
+      VALUES (?, ?, 'root', '{}', 'success', 1, 1)`)
+      .run(`${sessionId}-root`, sessionId)
+  }
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'cs-migrate-populated-'))
@@ -255,8 +264,11 @@ describe('applyMigrations over a populated database', () => {
     ])
     expect(sqlite.prepare('SELECT session_id, data FROM agent_session_message').get()).toEqual({
       session_id: 'heartbeat',
-      data: JSON.stringify({ parts: [{ type: 'text', text: 'kept result' }] })
+      data: '{}'
     })
+    expect(sqlite.prepare('SELECT session_id, payload FROM agent_session_message_part').all()).toEqual([
+      { session_id: 'heartbeat', payload: JSON.stringify({ type: 'text', text: 'kept result' }) }
+    ])
     sqlite.prepare('DELETE FROM job').run()
     applyMigrations(db, resolveMigrationsPath())
     expect(sqlite.prepare("SELECT type FROM agent_session WHERE id = 'heartbeat'").get()).toEqual({
@@ -757,11 +769,64 @@ describe('applyMigrations over a populated database', () => {
     ])
   })
 
+  it('retains Boss 2.2.52 UAR bindings, MCP configuration and artifacts through the upstream history upgrade', () => {
+    sqlite.pragma('foreign_keys = ON')
+    applyMigrations(db, baselineMigrationsFolder(join(tempDir, 'baseline'), '0044_agent_history_artifacts_and_mcp'))
+    sqlite.exec(`
+      INSERT INTO agent (id, name, type, instructions, order_key, created_at, updated_at)
+      VALUES ('uar-agent', 'UAR agent', 'uar', '', 'a0', 1, 1);
+      INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at)
+      VALUES ('workspace', 'Workspace', '/workspace', 'user', 'a0', 1, 1);
+      INSERT INTO agent_session (id, name, agent_id, workspace_id, order_key, last_activity_at, created_at, updated_at)
+      VALUES ('session', 'Bound session', 'uar-agent', 'workspace', 'a0', 1, 1, 1);
+      INSERT INTO artifact (id, agent_id, session_id, path, title, reported_at)
+      VALUES ('report', 'uar-agent', 'session', '/workspace/report.md', 'Existing report', 1);
+      INSERT INTO mcp_server (id, name, type, command, cwd, skill_permissions, created_at, updated_at)
+      VALUES ('mcp', 'Existing MCP', 'stdio', 'npx', '/workspace/mcp', '{"skill":"allow"}', 1, 1);
+    `)
+    insertPrePartStorageRoot('session')
+    const placement = { version: 1, instanceId: 'external-local', nativeSessionId: 'persisted-native' } as const
+    const reply = { type: 'text', text: 'Kept reply' }
+    sqlite
+      .prepare(`INSERT INTO agent_session_message
+        (id, session_id, parent_id, role, data, status, runtime_resume_token, created_at, updated_at)
+        VALUES ('reply', 'session', 'session-root', 'assistant', ?, 'success', ?, 2, 2)`)
+      .run(JSON.stringify({ parts: [reply] }), encodeUarSessionPlacement(placement))
+    const journalBefore = sqlite.prepare('SELECT hash, created_at FROM __drizzle_migrations ORDER BY id').all()
+
+    applyMigrations(db, resolveMigrationsPath())
+    sqlite.close()
+    sqlite = new Database(join(tempDir, 'test.db'))
+    db = drizzle({ client: sqlite, casing: 'snake_case' })
+    applyMigrations(db, resolveMigrationsPath())
+
+    const journalAfter = sqlite.prepare('SELECT hash, created_at FROM __drizzle_migrations ORDER BY id').all()
+    expect(journalAfter.slice(0, journalBefore.length)).toEqual(journalBefore)
+    expect(journalAfter.length - journalBefore.length).toBe(4)
+    const row = sqlite.prepare("SELECT runtime_resume_token FROM agent_session_message WHERE id = 'reply'").get() as {
+      runtime_resume_token: string
+    }
+    expect(decodeUarSessionPlacement(row.runtime_resume_token, 'session')).toEqual(placement)
+    expect(sqlite.prepare("SELECT payload FROM agent_session_message_part WHERE message_id = 'reply'").all()).toEqual([
+      { payload: JSON.stringify(reply) }
+    ])
+    expect(sqlite.prepare("SELECT cwd, skill_permissions FROM mcp_server WHERE id = 'mcp'").get()).toEqual({
+      cwd: '/workspace/mcp',
+      skill_permissions: '{"skill":"allow"}'
+    })
+    expect(sqlite.prepare("SELECT session_id, path FROM artifact WHERE id = 'report'").get()).toEqual({
+      session_id: 'session',
+      path: '/workspace/report.md'
+    })
+    expect(sqlite.pragma('foreign_key_check')).toEqual([])
+    expect(sqlite.pragma('integrity_check', { simple: true })).toBe('ok')
+  })
+
   it('backfills durable refs for agent-session attachments imported after schema migrations', () => {
     // The one-shot v1 -> v2 importer runs after schema migrations. In particular,
     // 0006 has already attempted its populated-table backfill before AgentsMigrator
     // inserts these messages, so the boot seeder must close that ordering gap.
-    applyMigrations(db, resolveMigrationsPath())
+    applyMigrations(db, baselineMigrationsFolder(join(tempDir, 'baseline'), '0044_agent_history_artifacts_and_mcp'))
     const now = Date.now()
     const fileEntryId = '77777777-7777-7777-8777-777777777777'
     const messageId = '88888888-8888-4888-8888-888888888888'
@@ -808,7 +873,7 @@ describe('applyMigrations over a populated database', () => {
       filename: 'missing.pdf',
       providerMetadata: { cherry: { fileEntryId: '99999999-9999-7999-8999-999999999999' } }
     }
-    seedSessionRoot(db, 'session-attachment-migrate')
+    insertPrePartStorageRoot('session-attachment-migrate')
     sqlite
       .prepare(
         `INSERT INTO agent_session_message
@@ -818,6 +883,7 @@ describe('applyMigrations over a populated database', () => {
       .run(messageId, JSON.stringify({ parts: [filePart, filePart, missingPart] }), now, now)
 
     expect(sqlite.prepare(`SELECT count(*) AS count FROM agent_session_message_file_ref`).get()).toEqual({ count: 0 })
+    applyMigrations(db, resolveMigrationsPath())
     new LegacyFileCleanupPolicySeeder().run(db)
 
     const refs = sqlite
@@ -837,7 +903,7 @@ describe('applyMigrations over a populated database', () => {
   })
 
   it('does not backfill agent attachments when the source message changed after migration', () => {
-    applyMigrations(db, resolveMigrationsPath())
+    applyMigrations(db, baselineMigrationsFolder(join(tempDir, 'baseline'), '0044_agent_history_artifacts_and_mcp'))
     const now = Date.now()
     const completedAt = now + 1
     const fileEntryId = '56565656-5656-4565-8565-565656565656'
@@ -872,7 +938,7 @@ describe('applyMigrations over a populated database', () => {
          VALUES ('session-agent-updated', 'Session', 'workspace-agent-updated', 'a0', ?, ?, ?)`
       )
       .run(now, now, now)
-    seedSessionRoot(db, 'session-agent-updated')
+    insertPrePartStorageRoot('session-agent-updated')
     sqlite
       .prepare(
         `INSERT INTO agent_session_message
@@ -888,6 +954,7 @@ describe('applyMigrations over a populated database', () => {
         completedAt + 1
       )
 
+    applyMigrations(db, resolveMigrationsPath())
     new LegacyFileCleanupPolicySeeder().run(db)
 
     expect(sqlite.prepare(`SELECT count(*) AS count FROM agent_session_message_file_ref`).get()).toEqual({ count: 0 })
@@ -956,7 +1023,7 @@ describe('applyMigrations over a populated database', () => {
   })
 
   it('rolls back the agent reference backfill when the coupled cleanup-policy update fails', () => {
-    applyMigrations(db, resolveMigrationsPath())
+    applyMigrations(db, baselineMigrationsFolder(join(tempDir, 'baseline'), '0044_agent_history_artifacts_and_mcp'))
     const now = Date.now()
     const fileEntryId = '12121212-1212-7121-8121-121212121212'
     const messageId = '34343434-3434-4343-8343-343434343434'
@@ -990,7 +1057,7 @@ describe('applyMigrations over a populated database', () => {
          VALUES ('session-cleanup-rollback', 'Session', 'workspace-cleanup-rollback', 'a0', ?, ?, ?)`
       )
       .run(now, now, now)
-    seedSessionRoot(db, 'session-cleanup-rollback')
+    insertPrePartStorageRoot('session-cleanup-rollback')
     sqlite
       .prepare(
         `INSERT INTO agent_session_message
@@ -1010,6 +1077,7 @@ describe('applyMigrations over a populated database', () => {
         now,
         now
       )
+    applyMigrations(db, resolveMigrationsPath())
     sqlite.exec(`
       CREATE TRIGGER reject_cleanup_policy_update
       BEFORE UPDATE OF cleanup_policy ON file_entry

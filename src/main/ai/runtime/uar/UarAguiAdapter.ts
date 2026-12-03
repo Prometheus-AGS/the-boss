@@ -1,6 +1,6 @@
 import { loggerService } from '@logger'
 
-import type { AgentRuntimeEvent } from '../types'
+import type { AgentRuntimeChunkEvent, AgentRuntimeEvent } from '../types'
 import type { UarHostMcpBridge } from './UarHostMcpBridge'
 import { createUarSecretProjection, type UarSecretProjection, type UarSecretStream } from './uarSecretProjection'
 import type { UarSidecarEndpoint } from './UarSidecarService'
@@ -41,7 +41,7 @@ interface UarAguiAdapterOptions {
   signal: AbortSignal
   bridge: UarHostMcpBridge
   projection?: UarSecretProjection
-  emit(event: AgentRuntimeEvent): void
+  emit(event: AgentRuntimeEvent | AgentRuntimeChunkEvent): void
   isClosed(): boolean
 }
 
@@ -412,6 +412,7 @@ export class UarAguiAdapter {
         type: 'usage',
         invocation: {
           requestId: `uar:${this.options.runId}`,
+          responseId: `uar:${this.options.runId}`,
           model: usage.model,
           messageAssociation: 'current-turn',
           usage: {

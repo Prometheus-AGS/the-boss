@@ -22,14 +22,17 @@ import { skillService } from '@main/ai/skills/SkillService'
 import { wrapSteerReminder } from '@main/ai/steerReminder'
 import { toolApprovalRegistry } from '@main/ai/toolApproval/ToolApprovalRegistry'
 import { readIntegrationConfig } from '@main/services/prometheus/integrationConfig'
+import { getProviderModelId } from '@shared/ai/executionIdentity'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { UarCatalogLink } from '@shared/data/api/schemas/agents'
 import type { AgentSessionMessageEntity } from '@shared/data/api/schemas/agentSessionMessages'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
+import type { UniqueModelId } from '@shared/data/types/model'
 import type { UarSessionPlacement } from '@shared/types/uarServiceInstance'
 import { AsyncEventQueue } from '@shared/utils/async'
 
 import type {
+  AgentRuntimeChunkEvent,
   AgentRuntimeConnectInput,
   AgentRuntimeConnection,
   AgentRuntimeEvent,
@@ -110,7 +113,8 @@ type CreateRunResponse = {
 }
 
 export class UarRuntimeConnection implements AgentRuntimeConnection {
-  private readonly eventQueue = new AsyncEventQueue<AgentRuntimeEvent>()
+  private readonly providerModelId: UniqueModelId
+  private readonly eventQueue = new AsyncEventQueue<AgentRuntimeEvent | AgentRuntimeChunkEvent>()
   private readonly principal: string
   private closed = false
   private runningTurn?: { runId: string; generation: number; abort: AbortController }
@@ -130,6 +134,9 @@ export class UarRuntimeConnection implements AgentRuntimeConnection {
   }
 
   constructor(private readonly input: AgentRuntimeConnectInput) {
+    const modelId = getProviderModelId(input.modelId)
+    if (!modelId) throw new Error('UAR requires a provider model')
+    this.providerModelId = modelId
     this.principal = uarPrincipalForSession(input.sessionId)
   }
 
@@ -152,7 +159,8 @@ export class UarRuntimeConnection implements AgentRuntimeConnection {
     this._usageCapture =
       agent.configuration?.uar_catalog_link?.authority === 'catalog'
         ? undefined
-        : (await resolveUarModelAssignment(agent.configuration?.uar_model_assignment, this.input.modelId)).usageCapture
+        : (await resolveUarModelAssignment(agent.configuration?.uar_model_assignment, this.providerModelId))
+            .usageCapture
     this.initialSignature = await this.signature()
     return this
   }
@@ -242,7 +250,7 @@ export class UarRuntimeConnection implements AgentRuntimeConnection {
       const desiredAssignment =
         storedAgent.configuration?.uar_catalog_link?.authority === 'catalog'
           ? undefined
-          : await resolveUarModelAssignment(storedAgent.configuration?.uar_model_assignment, this.input.modelId)
+          : await resolveUarModelAssignment(storedAgent.configuration?.uar_model_assignment, this.providerModelId)
       if (desiredAssignment?.credential) {
         projection = projection.withValues([
           desiredAssignment.credential.api_key,
@@ -430,7 +438,7 @@ export class UarRuntimeConnection implements AgentRuntimeConnection {
         agentDataPath,
         this.input.knowledgeBaseIds,
         undefined,
-        this.input.modelId,
+        this.providerModelId,
         {
           text: (value) => getProjection().text(value),
           value: (value) => getProjection().value(value),
@@ -807,7 +815,7 @@ export class UarRuntimeConnection implements AgentRuntimeConnection {
   }
 
   private async signature(
-    modelId: AgentRuntimeConnectInput['modelId'] = this.input.modelId,
+    modelId: AgentRuntimeConnectInput['modelId'] = this.providerModelId,
     reasoningEffort: AgentRuntimeConnectInput['reasoningEffort'] = this.input.reasoningEffort
   ): Promise<string> {
     const storedAgent = agentService.getAgent(this.input.agentId)

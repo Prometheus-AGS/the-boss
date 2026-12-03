@@ -25,3 +25,5 @@ stakeholder-map
 a11y-gate
 vercel-composition-patterns
 product-guide
+gh-attach
+verification

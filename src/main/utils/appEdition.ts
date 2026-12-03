@@ -43,6 +43,8 @@ export function getAppEdition(): AppEdition {
   return cachedAppEdition
 }
 
+export const getPackageEdition = getAppEdition
+
 export function getApplicationId(): string {
   return APPLICATION_IDS[getAppEdition()]
 }

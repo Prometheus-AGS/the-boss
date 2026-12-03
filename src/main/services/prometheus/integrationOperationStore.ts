@@ -113,7 +113,7 @@ export class IntegrationOperationStore {
       at: operation.updatedAt,
       ...input
     }
-    const snapshot = JSON.parse(JSON.stringify(operation)) as IntegrationOperation
+    const snapshot = JSON.stringify({ schemaVersion: 1, operation }, null, 2)
     const committed = this.enqueue(operation.id, async () => {
       const directory = this.operationDirectory(operation.id)
       await fs.mkdir(directory, { recursive: true, mode: 0o700 })
@@ -125,7 +125,7 @@ export class IntegrationOperationStore {
       })
       const filename = path.join(directory, 'state.json')
       const temporary = `${filename}.${randomUUID()}.tmp`
-      await fs.writeFile(temporary, `${JSON.stringify({ schemaVersion: 1, operation: snapshot }, null, 2)}\n`, {
+      await fs.writeFile(temporary, `${snapshot}\n`, {
         mode: 0o600
       })
       await fs.rename(temporary, filename)

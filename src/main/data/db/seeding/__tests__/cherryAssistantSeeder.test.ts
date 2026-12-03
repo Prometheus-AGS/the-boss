@@ -51,15 +51,14 @@ describe('CherryAssistantSeeder', () => {
 
     const [agent] = builtinAgents(dbh.db)
     expect(agent).toMatchObject({
-      type: 'claude-code',
+      type: 'pi-durable',
       name: 'Boss Assistant',
       description: '',
       instructions: '',
       model: null
     })
     expect(agent.configuration).toMatchObject({
-      avatar: '🧠',
-      permission_mode: 'acceptEdits',
+      permission_mode: 'auto',
       bootstrap_completed: true,
       env_vars: {},
       builtin_role: 'assistant'

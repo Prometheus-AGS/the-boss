@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { application } from '@application'
+import { claudeCommandCatalog } from '@cherrystudio/agent-runtime-claude-code/commands'
 import { loggerService } from '@logger'
 import { AgentSessionForkError, type RuntimeForkInput, type RuntimeForkResult } from '@main/ai/runtime/fork'
 import { isUarEnabled } from '@shared/ai/agentRuntimeCapabilities'
@@ -14,6 +15,7 @@ import {
   readClaudeTranscriptEvidence
 } from './claudeCode'
 import { DshRuntimeDriver } from './dsh/DshRuntimeDriver'
+import { LocalRuntimeDriver } from './LocalRuntimeDriver'
 import { listEntries, reclaimStale } from './orphanSessionReclaim'
 import { PiRuntimeDriver } from './pi/PiRuntimeDriver'
 import { PiDurableRuntimeDriver } from './piDurable/PiDurableRuntimeDriver'
@@ -31,6 +33,9 @@ const logger = loggerService.withContext('LazyClaudeCodeRuntimeDriver')
 class LazyClaudeCodeRuntimeDriver implements AgentSessionRuntimeDriver {
   readonly workspaceRelocation = claudeWorkspaceRelocation
   readonly type = 'claude-code'
+  commands() {
+    return application.get('ClaudeCodeBinaryService').getStatus().phase === 'ready' ? claudeCommandCatalog : {}
+  }
 
   isForkCheckpoint(value: unknown): boolean {
     return ClaudeForkCheckpointSchema.safeParse(value).success
@@ -153,6 +158,7 @@ class LazyClaudeCodeRuntimeDriver implements AgentSessionRuntimeDriver {
 
 /** Register every built-in runtime at the AgentSessionRuntimeService lifecycle boundary. */
 export function registerRuntimeDrivers(): void {
+  runtimeDriverRegistry.register(new LocalRuntimeDriver())
   runtimeDriverRegistry.register(new LazyClaudeCodeRuntimeDriver())
   runtimeDriverRegistry.register(new PiRuntimeDriver())
   runtimeDriverRegistry.register(new DshRuntimeDriver())
