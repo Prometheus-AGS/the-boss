@@ -24,7 +24,7 @@
     },
     "uar": {
       "repository": "Prometheus-AGS/universal-agent-runtime",
-      "revision": "84840af1ebdddee2b84d165f3d3c9eaa17030e1e"
+      "revision": "ab98266c87817c5ed27d8e9edfcd2645a6143ea8"
     },
     "surreal-memory": {
       "repository": "Prometheus-AGS/surreal-memory-server",
@@ -74,7 +74,7 @@
     "uar-sidecar": {
       "source": "uar",
       "package": "universal-agent-runtime",
-      "version": "1.4.0-rc.6",
+      "version": "1.4.0-rc.7",
       "features": "server-full"
     },
     "liter-llm": {

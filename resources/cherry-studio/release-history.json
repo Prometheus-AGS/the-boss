@@ -1,5 +1,9 @@
 [
   {
+    "version": "2.2.53",
+    "releaseNotes": "<!--LANG:en-->\nThe Boss 2.2.53\n- Bundle Universal Agent Runtime 1.4.0-rc.7 and Prometheus Mini Skills 1.23.1.\n- Integrate Cherry Studio 2.2.6 updates for agent goals, local agents, and workspace archives.\n- Preserve existing session bindings and database history during upgrade.\n- Restore Windows shortcuts after an in-app update.\n\n<!--LANG:zh-CN-->\nThe Boss 2.2.53\n- 内置 Universal Agent Runtime 1.4.0-rc.7 和 Prometheus Mini Skills 1.23.1。\n- 合并 Cherry Studio 2.2.6 中的智能体目标、本地智能体和工作区归档更新。\n- 升级时保留现有会话绑定和数据库历史。\n- 修复 Windows 应用内更新后快捷方式丢失的问题。\n<!--LANG:END-->"
+  },
+  {
     "version": "2.2.52",
     "releaseNotes": "<!--LANG:en-->\nThe Boss 2.2.52\n- Merge Cherry Studio 2.2.3 and subsequent upstream fixes.\n- Bundle UAR 1.4.0-rc.6 and Prometheus Mini Skills 1.21.0.\n\n<!--LANG:zh-CN-->\nThe Boss 2.2.52\n- 合并 Cherry Studio 2.2.3 及后续上游修复。\n- 内置 UAR 1.4.0-rc.6 和 Prometheus Mini Skills 1.21.0。\n<!--LANG:END-->"
   },
