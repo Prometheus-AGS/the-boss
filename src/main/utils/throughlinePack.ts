@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { gt, valid } from 'semver'
-import { z } from 'zod'
+import * as z from 'zod'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
