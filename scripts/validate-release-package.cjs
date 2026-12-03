@@ -3,6 +3,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { execFileSync, spawnSync } = require('node:child_process')
 
+const { verifyPackagedThroughline } = require('./package-throughline.cjs')
 const { RETAINED_NATIVE_TOOLS, resolveReleaseProfile } = require('./release-profile.cjs')
 const {
   assertPackagedUarPayloadAbsent,
@@ -39,6 +40,9 @@ function verifyPackagedApplication(resourcesDir) {
     throw new Error('Packaged application is missing its app.asar payload')
   }
 
+  const throughline = path.join(resourcesDir, 'app.asar.unpacked', 'resources', 'prometheus-throughline')
+  verifyPackagedThroughline(throughline)
+
   const integration = require('../build/integration-artifacts.json')
   const binaryDirectory = getPackagedBinaryDirectory(resourcesDir, platformKey)
   for (const name of RETAINED_NATIVE_TOOLS) {
@@ -54,6 +58,12 @@ function verifyPackagedApplication(resourcesDir) {
     if (fs.readFileSync(marker, 'utf8').trim() !== tool.version) {
       throw new Error(`Packaged ${name} version marker does not match ${tool.version}`)
     }
+  }
+
+  const bundledNode = path.join(binaryDirectory, process.platform === 'win32' ? 'node.exe' : 'node')
+  const throughlineCli = path.join(throughline, 'bin', 'throughline.mjs')
+  for (const args of [['--help'], ['wiring', 'help']]) {
+    execFileSync(bundledNode, [throughlineCli, ...args], { timeout: 30_000 })
   }
 
   if (profile.uarEnabled) {

@@ -304,6 +304,10 @@ export function buildPathRegistry() {
       ? path.join(appRootResources, 'prometheus-skills-mini')
       : path.join(__dirname, '../../build/prometheus-payload'),
     'feature.prometheus.pack.runtime': path.join(appUserDataData, 'PrometheusPack'),
+    'feature.throughline.pack.builtin': app.isPackaged
+      ? path.join(appRootResources, 'prometheus-throughline')
+      : path.join(__dirname, '../../build/throughline-payload'),
+    'feature.throughline.pack.runtime': path.join(appUserDataData, 'ThroughlinePack'),
     'feature.prometheus.state': path.join(appUserDataData, 'Prometheus'),
     'feature.prometheus.commands': path.join(CHERRY_HOME, 'commands'),
     'feature.prometheus.commands.legacy': path.join(appUserData, 'commands'),
@@ -587,6 +591,8 @@ const NO_ENSURE = [
   'feature.agents.assistant.manifest.file',
   'feature.agents.skills.builtin',
   'feature.prometheus.pack.builtin',
+  'feature.throughline.pack.builtin',
+  'feature.throughline.pack.runtime',
   'feature.prometheus.toml_editor_wasm',
   // The shell writer must create private backups with mode 0700 itself.
   'feature.prometheus.commands.rc_backups',

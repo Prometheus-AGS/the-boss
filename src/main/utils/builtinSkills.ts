@@ -9,6 +9,7 @@ import { skillService } from '@main/ai/skills/SkillService'
 
 import { toAsarUnpackedPath } from './asar'
 import { pathExists } from './legacyFile'
+import { getInstalledThroughlineSkills } from './throughlinePack'
 
 const logger = loggerService.withContext('builtinSkills')
 
@@ -36,8 +37,8 @@ async function listSkillDirectories(root: string): Promise<string[]> {
  * disables it, so a synced `agent_global_skill` row is enabled everywhere
  * without any `agent_skill` rows.
  *
- * Mini skills use the installed pack and its version after the startup upgrade
- * check. Other builtins use the application version and bundled content hash.
+ * Mini and Throughline skills use the installed packs and their versions after
+ * startup upgrades. Other builtins use the application version and bundled hash.
  */
 // TODO: v2-backup
 export async function installBuiltinSkills(): Promise<void> {
@@ -85,6 +86,10 @@ export async function installBuiltinSkills(): Promise<void> {
     }
   } catch (error) {
     logger.warn('Installed Prometheus skills are unavailable for synchronization', { error })
+  }
+
+  for (const { name, path, version } of await getInstalledThroughlineSkills()) {
+    if (!sources.has(name)) sources.set(name, { path, version, namespace: 'throughline' })
   }
 
   let installed = 0

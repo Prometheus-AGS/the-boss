@@ -6,6 +6,7 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { mergePathPrefixes } from '@main/utils/binaryEnv'
 import { atomicWriteFile } from '@main/utils/file'
+import { installThroughlinePack } from '@main/utils/throughlinePack'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 
 import { integrationDirectory } from './integrationConfig'
@@ -136,6 +137,7 @@ export async function installCommandPath(options: { strict?: boolean } = {}): Pr
       }
     }
     await installMiniCommands(directory)
+    await installThroughlinePack()
     const registration = (await readRegistration(file)) ?? { directory, added: false, files: [] }
     registration.directory = directory
     const failures: Error[] = []
