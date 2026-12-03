@@ -19,9 +19,9 @@ describe('desktop packaging', () => {
       publish: config.publish,
       windowsArtifactName: config.win.artifactName
     }).toEqual({
-      appId: 'com.kangfenmao.CherryStudio',
+      appId: 'tools.know-me.the-boss',
       nsisGuid: '41a4ccd8-bcc0-5710-9eee-0e164da68057',
-      productName: 'Cherry Studio',
+      productName: 'The Boss',
       protocol: 'cherrystudio',
       publish: expect.objectContaining({ provider: 'generic', url: 'https://releases.cherry-ai.com' }),
       windowsArtifactName: '${productName}-${version}-${arch}-setup.${ext}'

@@ -279,6 +279,7 @@ exports.default = async function (context) {
   // Fail the build rather than ship a half-empty resources/binaries/<platform>.
   require('../download-binaries').verifyBundledBinaries(platform, arch)
   require('../package-prometheus').packagePrometheus()
+  require('../package-throughline.cjs').packageThroughline()
   const { report } = await import('../convergence/report.mjs')
   await report({
     sources: path.join(__dirname, '../..', 'build', 'integration-sources.json'),

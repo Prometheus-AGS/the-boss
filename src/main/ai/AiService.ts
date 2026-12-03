@@ -41,6 +41,7 @@ import { t } from '@main/i18n'
 import { installBuiltinSkills } from '@main/utils/builtinSkills'
 import { downloadImageAsBase64, downloadPublicImageAsBase64 } from '@main/utils/downloadAsBase64'
 import { installPrometheusPack } from '@main/utils/prometheusPack'
+import { installThroughlinePack } from '@main/utils/throughlinePack'
 import { isAgentSessionTopic } from '@shared/ai/agentSessionTopic'
 import type { CompactionSink } from '@shared/ai/compaction'
 import { createPaintingGenerateError } from '@shared/ai/paintingGenerateError'
@@ -517,7 +518,7 @@ export class AiService extends BaseService {
     // The Prometheus pack is installed first: its `scripts/doctor.mjs` is what the
     // /settings/prometheus section spawns, and it must be on disk before that section
     // can report anything. It never blocks the chain — a failed install is logged inside.
-    await installPrometheusPack()
+    await Promise.all([installPrometheusPack(), installThroughlinePack()])
     void installBuiltinSkills()
       .catch((error) => {
         logger.error('Failed to install built-in skills', error as Error)

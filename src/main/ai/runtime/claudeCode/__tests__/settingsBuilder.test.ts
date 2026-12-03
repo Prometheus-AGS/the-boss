@@ -859,12 +859,17 @@ describe('buildClaudeCodeSessionSettings', () => {
     const { instance } = settings.mcpServers!['mcp-1'] as McpSdkServerConfigWithInstance
     await (await connectMcpTestClient(instance as unknown as AgentMcpServer)).close()
 
-    expect(mocks.createMcpBridgeServer).toHaveBeenCalledWith('mcp-1', materializedServer, {
-      interactionContext: expect.objectContaining({
-        topicId: 'agent-session:session-1',
-        model: 'anthropic::claude-sonnet'
+    expect(mocks.createMcpBridgeServer).toHaveBeenCalledWith(
+      'mcp-1',
+      materializedServer,
+      expect.objectContaining({
+        audience: 'model',
+        interactionContext: expect.objectContaining({
+          topicId: 'agent-session:session-1',
+          model: 'anthropic::claude-sonnet'
+        })
       })
-    })
+    )
   })
 
   it('mounts the pane browser while excluding only a duplicate built-in bridge from the captured snapshot', async () => {

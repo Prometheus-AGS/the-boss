@@ -788,11 +788,11 @@ describe('PdfTranslationService', () => {
       await sidecars.wait(first, second)
       expect(apiGateway.createScopedCredential).toHaveBeenCalledTimes(2)
       expect(apiGateway.createScopedCredential).toHaveBeenCalledWith({
-        path: '/v1/chat/completions',
+        paths: ['/v1/chat/completions'],
         model: 'openai:job-first'
       })
       expect(apiGateway.createScopedCredential).toHaveBeenCalledWith({
-        path: '/v1/chat/completions',
+        paths: ['/v1/chat/completions'],
         model: 'openai:job-second'
       })
       expect(disposeFirst).not.toHaveBeenCalled()
