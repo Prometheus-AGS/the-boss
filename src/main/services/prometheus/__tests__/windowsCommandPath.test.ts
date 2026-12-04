@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process'
+import type * as NodeUtil from 'node:util'
 
 import { expect, it, vi } from 'vitest'
 
 const execute = vi.hoisted(() => vi.fn())
 
-vi.mock(import('node:util'), async (importOriginal) => {
-  const original = await importOriginal()
+vi.mock('node:util', async (importOriginal) => {
+  const original = await importOriginal<typeof NodeUtil>()
   return {
     ...original,
     promisify: (fn: typeof execFile) => (fn === execFile ? execute : original.promisify(fn))
