@@ -23,7 +23,7 @@ const targets = [
     script: profile.uarEnabled ? 'build:mac:x64:release:uar' : 'build:mac:x64:release'
   },
   {
-    runner: 'macos-15',
+    runner: 'macos-26',
     platform: 'darwin',
     arch: 'arm64',
     script: profile.uarEnabled ? 'build:mac:arm64:release:uar' : 'build:mac:arm64:release'

@@ -60,7 +60,9 @@ function Verify-PublicCommands {
   try {
     $env:Path = Read-EffectivePath
     $cmdFirst = & "$env:SystemRoot\System32\cmd.exe" /d /c 'where.exe prometheus' | Select-Object -First 1
-    $psFirst = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command '(Get-Command prometheus.exe -CommandType Application).Source'
+    $psFirst = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command (
+      '(Get-Command prometheus.exe -CommandType Application -All | Select-Object -First 1).Source'
+    )
     if ($cmdFirst -ne $prometheus -or $psFirst -ne $prometheus) {
       throw "Unexpected resolution in Command Prompt ($cmdFirst) or PowerShell ($psFirst)"
     }
@@ -113,6 +115,7 @@ try {
     if (Test-Path (Join-Path $legacyDirectory 'prometheus.exe')) { throw 'Legacy managed executable was kept' }
     if ($legacyDirectory.FullName -in ($pathKey.GetValue('Path', '', $options) -split ';')) { throw 'Legacy PATH entry was kept' }
     if (!(Test-Path (Join-Path $external 'prometheus.exe'))) { throw 'Independent executable was removed' }
+    Write-Output 'Windows upgrade command precedence, legacy cleanup, and independent executable verified'
 
     Copy-Item (Join-Path $bundled 'pk.exe') $prometheus -Force
     $registered = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
@@ -126,6 +129,7 @@ try {
     $repair = Start-Process -FilePath $exe -ArgumentList '--install-managed-path' -PassThru -Wait
     if ($repair.ExitCode -ne 0) { throw 'Command repair failed after the lock was released' }
     Verify-PublicCommands
+    Write-Output 'Windows in-use executable recovery verified'
 
     $machineKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey(
       'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true
@@ -142,6 +146,7 @@ try {
       if ($conflict -notin $reported -or !(Test-Path -LiteralPath $conflict)) {
         throw 'Machine PATH conflict was not reported or its independent executable was removed'
       }
+      Write-Output 'Windows machine PATH conflict reported and independent executable preserved'
     } finally {
       $machineKey.SetValue('Path', $machinePath, $machineKind)
       $machineKey.Dispose()
