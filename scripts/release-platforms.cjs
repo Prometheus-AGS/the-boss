@@ -1,5 +1,6 @@
 const fs = require('node:fs')
 const { assertPublicReleaseProfile } = require('./public-release-profile.cjs')
+const { resolveReleaseTargets } = require('./release-profile.cjs')
 
 const profile = assertPublicReleaseProfile()
 const targets = [
@@ -30,9 +31,10 @@ const targets = [
 ]
 const manifest = require('../build/integration-artifacts.json')
 const available = profile.supportedPlatforms
+const frozen = resolveReleaseTargets(require('../package.json').version, profile)
 const selected = process.env.RELEASE_PLATFORMS
   ? process.env.RELEASE_PLATFORMS.split(',').map((value) => value.trim())
-  : available
+  : frozen
 const manifestPlatforms = Array.isArray(manifest.platforms) ? manifest.platforms : []
 const platformsMatch = profile.uarEnabled
   ? selected.every((platform) => manifestPlatforms.includes(platform))
@@ -53,5 +55,5 @@ for (const platform of selected) {
 const include = targets.filter((value) => selected.includes(`${value.platform}-${value.arch}`))
 fs.appendFileSync(
   process.env.GITHUB_OUTPUT,
-  `matrix=${JSON.stringify({ include })}\nplatforms=${selected.join(',')}\nprofile=${profile.id}\n`
+  `matrix=${JSON.stringify({ include })}\nplatforms=${selected.join(',')}\nprofile=${profile.id}\ncomplete=${selected.length === frozen.length && frozen.every((platform) => selected.includes(platform))}\n`
 )

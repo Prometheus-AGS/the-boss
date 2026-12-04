@@ -73,6 +73,15 @@ function Verify-PublicCommands {
   }
 }
 
+function Verify-CommandCleanup {
+  $entryRemains = $commands -in ($pathKey.GetValue('Path', '', $options) -split ';')
+  $executableRemains = Test-Path -LiteralPath $prometheus
+  $receiptRemains = Test-Path -LiteralPath (Join-Path $profileRoot 'config\config\path-registration.json')
+  if ($entryRemains -or $executableRemains -or $receiptRemains) {
+    throw "Managed command cleanup is incomplete. PATH entry: $entryRemains. Executable: $executableRemains. Receipt: $receiptRemains."
+  }
+}
+
 try {
   if ($PreviousInstaller) {
     Run-Installer $PreviousInstaller
@@ -141,11 +150,22 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Installed application payload validation failed' }
   $uninstaller = Get-ChildItem -LiteralPath $Installation -Filter 'Uninstall*.exe' | Select-Object -First 1
   if (!$uninstaller) { throw 'No installed uninstaller found' }
-  $cleanup = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -PassThru -Wait
-  if ($cleanup.ExitCode -ne 0) { throw 'Uninstall failed' }
-  if ($commands -in ($pathKey.GetValue('Path', '', $options) -split ';') -or (Test-Path $prometheus)) {
-    throw 'Uninstall left behind a managed PATH entry or executable'
-  }
+  $appExe = Join-Path $Installation 'The Boss.exe'
+  $directCleanup = Start-Process -FilePath $appExe -ArgumentList '--remove-managed-path' -PassThru -Wait
+  if ($directCleanup.ExitCode -ne 0) { throw "Managed cleanup command exited with code $($directCleanup.ExitCode)" }
+  Verify-CommandCleanup
+  Write-Output 'Direct managed command cleanup verified'
+  $restore = Start-Process -FilePath $appExe -ArgumentList '--install-managed-path' -PassThru -Wait
+  if ($restore.ExitCode -ne 0) { throw 'Could not restore command registration for the NSIS uninstall check' }
+  Verify-PublicCommands
+
+  $temporaryUninstaller = Join-Path (Split-Path $Installation) 'Smoke-Uninstall.exe'
+  Copy-Item -LiteralPath $uninstaller.FullName -Destination $temporaryUninstaller
+  # NSIS otherwise starts a detached temporary copy and reports the launcher's exit code.
+  $cleanup = Start-Process -FilePath $temporaryUninstaller -ArgumentList @('/S', '/currentuser', "_?=$Installation") -PassThru -Wait
+  if ($cleanup.ExitCode -ne 0) { throw "Uninstall exited with code $($cleanup.ExitCode)" }
+  if (Test-Path -LiteralPath $appExe) { throw 'Uninstall left behind the application executable' }
+  Verify-CommandCleanup
   Write-Output 'Windows installed command precedence, payloads, and uninstall verified'
 } finally {
   if ($null -eq $original) { $pathKey.DeleteValue('Path', $false) }
