@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest'
 
 const execute = vi.hoisted(() => vi.fn())
 
-vi.mock('node:util', async (importOriginal) => {
-  const original = await importOriginal<typeof import('node:util')>()
+vi.mock(import('node:util'), async (importOriginal) => {
+  const original = await importOriginal()
   return {
     ...original,
     promisify: (fn: typeof execFile) => (fn === execFile ? execute : original.promisify(fn))
