@@ -42,6 +42,11 @@ function verifyPackagedApplication(resourcesDir) {
     throw new Error('Packaged application is missing its app.asar payload')
   }
 
+  const swiftBuildCache = path.join(
+    resourcesDir, 'app.asar.unpacked', 'node_modules', '@cherrystudio', 'system-speech', 'native', '.build'
+  )
+  if (fs.existsSync(swiftBuildCache)) throw new Error('Packaged System Speech contains a Swift compiler cache')
+
   const throughline = path.join(resourcesDir, 'app.asar.unpacked', 'resources', 'prometheus-throughline')
   verifyPackagedThroughline(throughline)
 
