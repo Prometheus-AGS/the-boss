@@ -37,6 +37,17 @@ function Read-EffectivePath {
   "$machine;$local"
 }
 
+function Get-InstallerSha256([string]$File) {
+  $stream = [IO.File]::OpenRead($File)
+  $sha256 = [Security.Cryptography.SHA256]::Create()
+  try {
+    [BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+  } finally {
+    $sha256.Dispose()
+    $stream.Dispose()
+  }
+}
+
 function Verify-PublicCommands {
   $user = $pathKey.GetValue('Path', '', $options) -split ';'
   if ($user[0] -ne $commands) { throw 'Managed command directory does not lead the Windows user PATH' }
@@ -52,7 +63,7 @@ function Verify-PublicCommands {
       throw "Unexpected installed Prometheus version"
     }
     foreach ($binary in @('prometheus.exe', 'compass.exe', 'rust-mcp-filesystem.exe', 'pk.exe')) {
-      if ((Get-FileHash (Join-Path $commands $binary)).Hash -ne (Get-FileHash (Join-Path $bundled $binary)).Hash) {
+      if ((Get-InstallerSha256 (Join-Path $commands $binary)) -ne (Get-InstallerSha256 (Join-Path $bundled $binary))) {
         throw "Installed $binary does not match its packaged executable"
       }
     }
@@ -91,7 +102,7 @@ try {
 
     Copy-Item (Join-Path $bundled 'pk.exe') $prometheus -Force
     $registered = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
-    $registered.digests.'prometheus.exe' = (Get-FileHash $prometheus).Hash.ToLowerInvariant()
+    $registered.digests.'prometheus.exe' = Get-InstallerSha256 $prometheus
     [IO.File]::WriteAllText($receipt, ($registered | ConvertTo-Json -Compress))
     $lock = [IO.File]::Open($prometheus, 'Open', 'Read', 'Read')
     try {
