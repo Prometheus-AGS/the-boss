@@ -1,0 +1,50 @@
+name: Diagnose Windows command receipt
+on:
+  push:
+    branches: [diagnose/windows-command-receipt]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: recovery-unverified-setup-x64-47350858850
+          run-id: '47350858850'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/recovery
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profile = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'isolated-boss')
+          $env:THE_BOSS_PROFILE_ROOT = $profile.FullName
+          $installation = Join-Path $env:RUNNER_TEMP 'The Boss'
+          $receipt = Join-Path $profile.FullName 'config\config\path-registration.json'
+          $commands = Join-Path $profile.FullName 'config\commands'
+          $installer = Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'recovery') -Filter '*.exe' | Select-Object -First 1
+          function Show-State($label) {
+            Write-Output "State after $label"
+            Write-Output "Expected receipt exists: $(Test-Path -LiteralPath $receipt)"
+            if (Test-Path -LiteralPath $receipt) { Get-Content -LiteralPath $receipt }
+            Write-Output "Prometheus exists: $(Test-Path -LiteralPath (Join-Path $commands 'prometheus.exe'))"
+            Write-Output "Profile first in PATH: $(([Environment]::GetEnvironmentVariable('Path', 'User') -split ';')[0] -eq $commands)"
+            Get-ChildItem -LiteralPath $profile.FullName -Recurse -File | Where-Object {
+              $_.Name -match 'path-registration|app-error|^app\.\d{4}'
+            } | ForEach-Object {
+              Write-Output $_.FullName
+              if ($_.Extension -eq '.log') { Get-Content -LiteralPath $_.FullName -Tail 20 }
+            }
+          }
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', '/currentuser', "/D=$installation") -PassThru -Wait
+          Write-Output "Installer exit: $($process.ExitCode)"
+          Show-State 'installer'
+          $exe = Join-Path $installation 'The Boss.exe'
+          foreach ($argument in @('--install-managed-path', '--remove-managed-path')) {
+            $process = Start-Process -FilePath $exe -ArgumentList $argument -PassThru -Wait -RedirectStandardOutput "$env:RUNNER_TEMP\boss-stdout.txt" -RedirectStandardError "$env:RUNNER_TEMP\boss-stderr.txt"
+            Write-Output "$argument exit: $($process.ExitCode)"
+            Get-Content "$env:RUNNER_TEMP\boss-stdout.txt", "$env:RUNNER_TEMP\boss-stderr.txt"
+            Show-State $argument
+          }
