@@ -1,6 +1,6 @@
 import type { RuntimeCommand } from '@cherrystudio/agent-runtime'
 import { claudeCommandCatalog } from '@cherrystudio/agent-runtime-claude-code/commands'
-import { piBuiltinCommands } from '@cherrystudio/agent-runtime-pi/commands'
+import { piBuiltinCommands } from '@cherrystudio/agent-runtime-pi-durable/commands'
 import { claudeUserFacingTools } from '@shared/ai/claudecode/toolRegistry'
 import { DSH_BUILTIN_TOOLS } from '@shared/ai/dshBuiltinTools'
 import { isDshCompatibleModel } from '@shared/ai/dshModelCompatibility'
@@ -73,7 +73,6 @@ const ALL_PERMISSION_MODES = [
 export const AGENT_RUNTIME_BUILTIN_COMMANDS = {
   local: [],
   'claude-code': claudeCommandCatalog.builtinCommands,
-  pi: piBuiltinCommands,
   'pi-durable': piBuiltinCommands,
   dsh: [],
   uar: []
@@ -182,7 +181,6 @@ export const AGENT_RUNTIME_CAPABILITIES = {
         category: tool.category
       }))
   },
-  pi: PI_CAPABILITIES,
   'pi-durable': {
     ...PI_CAPABILITIES,
     labelKey: 'library.config.agent.field.runtime.option.pi_durable',

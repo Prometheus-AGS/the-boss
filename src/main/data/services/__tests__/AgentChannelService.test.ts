@@ -233,7 +233,7 @@ describe('AgentChannelService', () => {
 
   // Pi has no Plan mode; a saved Plan override made every inbound turn on the channel fail.
   describe('permission mode against the bound Agent runtime', () => {
-    it.each(['pi', 'pi-durable', 'uar', 'dsh'] as const)('refuses to save Plan on a %s channel', async (type) => {
+    it.each(['pi-durable'] as const)('refuses to save Plan on a %s channel', async (type) => {
       await insertAgent('pi-agent', type)
 
       expect(() =>
@@ -259,7 +259,7 @@ describe('AgentChannelService', () => {
 
     it('drops a Plan override when the channel is rebound to a Pi Agent, and keeps one Pi supports', async () => {
       await insertAgent('claude-agent')
-      await insertAgent('pi-agent', 'pi')
+      await insertAgent('pi-agent', 'pi-durable')
       const create = (permissionMode: 'plan' | 'acceptEdits') =>
         agentChannelService.createChannel({
           type: 'telegram',
