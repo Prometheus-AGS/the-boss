@@ -120,6 +120,8 @@ asarUnpack:
 extraResources:
   - from: "build/prometheus-payload"
     to: "app.asar.unpacked/resources/prometheus-skills-mini"
+  - from: "build/throughline-payload"
+    to: "app.asar.unpacked/resources/prometheus-throughline"
   - from: "out/pi-acp"
     to: "pi-acp"
   - from: "packages/ui/licenses"
@@ -255,12 +257,18 @@ artifactBuildCompleted: scripts/packaging/artifact-build-completed.js
 releaseInfo:
   releaseNotes: |
     <!--LANG:en-->
-    The Boss 2.2.52
-    - Merge Cherry Studio 2.2.3 and subsequent upstream fixes.
-    - Bundle UAR 1.4.0-rc.6 and Prometheus Mini Skills 1.21.0.
+    The Boss 2.2.53
+    - Bundle Universal Agent Runtime 1.4.0-rc.7 and Prometheus Mini Skills 1.23.1.
+    - Install Throughline 0.2.0 with Storyteller, Project Wiring, and their local tools.
+    - Integrate Cherry Studio 2.2.6 updates for agent goals, local agents, and workspace archives.
+    - Preserve existing session bindings and database history during upgrade.
+    - Restore Windows shortcuts after an in-app update.
 
     <!--LANG:zh-CN-->
-    The Boss 2.2.52
-    - 合并 Cherry Studio 2.2.3 及后续上游修复。
-    - 内置 UAR 1.4.0-rc.6 和 Prometheus Mini Skills 1.21.0。
+    The Boss 2.2.53
+    - 内置 Universal Agent Runtime 1.4.0-rc.7 和 Prometheus Mini Skills 1.23.1。
+    - 随应用安装 Throughline 0.2.0，包含 Storyteller、Project Wiring 和本地工具。
+    - 合并 Cherry Studio 2.2.6 中的智能体目标、本地智能体和工作区归档更新。
+    - 升级时保留现有会话绑定和数据库历史。
+    - 修复 Windows 应用内更新后快捷方式丢失的问题。
     <!--LANG:END-->

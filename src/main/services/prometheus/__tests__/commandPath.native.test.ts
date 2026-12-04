@@ -57,10 +57,14 @@ describe.skipIf(process.platform === 'win32')('installCommandPath', { tags: ['na
 
   it('gives each reinstalled tool a new inode instead of overwriting it in place', async () => {
     await installCommandPath()
-    const before = await Promise.all(tools.map(async (tool) => (await fs.stat(path.join(paths.root, 'commands', tool))).ino))
+    const before = await Promise.all(
+      tools.map(async (tool) => (await fs.stat(path.join(paths.root, 'commands', tool))).ino)
+    )
 
     await installCommandPath()
-    const after = await Promise.all(tools.map(async (tool) => (await fs.stat(path.join(paths.root, 'commands', tool))).ino))
+    const after = await Promise.all(
+      tools.map(async (tool) => (await fs.stat(path.join(paths.root, 'commands', tool))).ino)
+    )
 
     after.forEach((inode, index) => expect(inode, tools[index]).not.toBe(before[index]))
   })

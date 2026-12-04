@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "repository": "Prometheus-AGS/prometheus-throughline",
+  "version": "0.2.0",
+  "revision": "ab9fe746ea3978b4a98532d225c95aab978469a9",
+  "url": "https://github.com/Prometheus-AGS/prometheus-throughline/releases/download/v0.2.0/throughline.pack.json",
+  "archiveSha256": "444f62cd07a40676f25f45ec73f4765b749a2205d1fd7b09751bbbd088727e5e",
+  "fileCount": 46
+}

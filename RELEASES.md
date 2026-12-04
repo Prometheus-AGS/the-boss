@@ -5,6 +5,18 @@ Each entry records the exact source commit, artifact checksum, size, and signing
 
 <!-- releases:newest-first -->
 
+## v2.2.53 — 2026-12-03T13:00:30.632Z
+
+Profile: uar-enabled
+
+| Installer | Size | Download | SHA-256 | Signing | Source |
+|---|---|---|---|---|---|
+| `The-Boss-2.2.53-mac-arm64.dmg` | 771.6 MB | [Download](https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.53/The-Boss-2.2.53-mac-arm64.dmg) | `344cc99dafb8b28c92c9a11b21ee1c6543b180bc0dac79f7e5aa0b15f9026cbe` | Developer ID (notarized) | [`0afaf4b54`](https://github.com/Prometheus-AGS/the-boss/commit/0afaf4b543385df132868e0199c0decf32132c39) |
+| `The-Boss-2.2.53-mac-x64.dmg` | 806.2 MB | [Download](https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.53/The-Boss-2.2.53-mac-x64.dmg) | `9399184c37f097eef728ecfeaeb944879adc4377defc8f9c0124da40d4c9ce5c` | Developer ID (notarized) | [`0afaf4b54`](https://github.com/Prometheus-AGS/the-boss/commit/0afaf4b543385df132868e0199c0decf32132c39) |
+| `The-Boss-2.2.53-win-x64-setup.exe` | 666.1 MB | [Download](https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.53/The-Boss-2.2.53-win-x64-setup.exe) | `eb52f3ca86abd61bc4e1aaa10bbac847f0717412b7e89fb69c37987f8958ea39` | unsigned | [`0afaf4b54`](https://github.com/Prometheus-AGS/the-boss/commit/0afaf4b543385df132868e0199c0decf32132c39) |
+
+
+
 ## v2.2.52 — 2026-11-25T12:50:24.430Z
 
 Profile: uar-enabled

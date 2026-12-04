@@ -138,12 +138,21 @@ describe('packaged Smithy dependencies', () => {
 })
 
 describe('packaged Anthropic SDK', () => {
-  // Main must load the copy pi-ai already ships; a version drift ships two full copies instead.
-  it('externalizes it from main and ships a single copy', async () => {
-    expect(isMainExternalModule('@anthropic-ai/sdk')).toBe(true)
+  it('externalizes the SDK and packages the versions required by main and the runtimes', async () => {
+    const name = '@anthropic-ai/sdk'
+    expect(isMainExternalModule(name)).toBe(true)
+    const piPackage = '@earendil-works/pi-ai'
+    const pi = packageRequire(piPackage, require)
+    const dshBridge = packageRequire('@cherrystudio/dsh-bridge', require)
+    const dshAdapter = packageRequire('@deepseek-ai/dsh-llm-pi-ai', dshBridge)
+    const dshPi = packageRequire(piPackage, dshAdapter)
+    const expected = [require, pi, dshPi].map((from) => {
+      const sdk = packageRequire(name, from)
+      return JSON.parse(readFileSync(sdk.resolve('./package.json'), 'utf8')).version
+    })
     const modules = await collectProductionModules()
-    const copies = modules.filter((node) => node.name === '@anthropic-ai/sdk').map((node) => node.version)
-    expect(copies).toHaveLength(1)
+    const copies = modules.filter((node) => node.name === name).map((node) => node.version)
+    expect(copies.sort()).toEqual([...new Set(expected)].sort())
   }, 60_000)
 })
 

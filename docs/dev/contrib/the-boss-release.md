@@ -6,6 +6,10 @@ sources:
   - build/integration-sources.json
   - scripts/import-uar-sidecar-payloads.cjs
   - scripts/package-prometheus.js
+  - scripts/package-throughline.cjs
+  - scripts/validate-release-package.cjs
+  - build/throughline-release/manifest.json
+  - src/main/utils/throughlinePack.ts
   - src/main/utils/prometheusPack.ts
   - src/main/utils/builtinSkills.ts
   - .github/workflows/the-boss-finalize-release.yml
@@ -79,6 +83,25 @@ copies retry at the next launch. Individual built-in Mini skills are synchronize
 from this installed pack using the pack version, so launching an older app
 preserves a newer Mini installation. User-authored skills retain their ownership
 protection.
+
+### Throughline startup installation
+
+The Boss ships the standalone Throughline release with Storyteller, Project
+Wiring, their local CLIs, schemas, templates, and references. The release pin and
+original archive live in `build/throughline-release/`. The packaging hook verifies
+the archive digest and every file before expanding it. The installer verification
+checks the expanded files on each native platform.
+
+On launch, The Boss installs the pack into the app profile. A newer bundled
+version upgrades the managed installation. Existing skills from other sources
+retain their ownership. The app makes the two skills available without applying
+Throughline wiring, trust declarations, or extension actions to a project.
+Use `boss-throughline` for the installed CLI and `boss-throughline wiring` for
+Project Wiring.
+
+To update the bundled release, use a published Throughline pack, record its tag,
+source commit and SHA-256 in the release manifest, and replace the checked
+archive. Rebuild and exercise the startup path in an isolated profile.
 
 ### Existing embedded UAR data
 
