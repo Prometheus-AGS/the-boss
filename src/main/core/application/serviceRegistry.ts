@@ -53,7 +53,7 @@ import { AppService } from '@main/services/AppService'
 import { AppUpdaterService } from '@main/services/AppUpdaterService'
 import { AutoBackupService } from '@main/services/AutoBackupService'
 import { AutomationReplService } from '@main/services/automation'
-import { BinaryManager } from '@main/services/binaryManager'
+import { BinaryManager, PowerShellRuntimeService } from '@main/services/binaryManager'
 import { BossFangService } from '@main/services/bossFang'
 import { CherryCloudNotificationService } from '@main/services/cherryCloud/CherryCloudNotificationService'
 import { CherryCloudService } from '@main/services/cherryCloud/CherryCloudService'
@@ -98,7 +98,7 @@ import { ProviderRegistryUpdaterService } from '@main/services/ProviderRegistryU
 import { ProxyService } from '@main/services/proxy/ProxyService'
 import { PythonService } from '@main/services/PythonService'
 import { QuickAssistantService } from '@main/services/QuickAssistantService'
-import { AttachmentPresenceService, RemoteAccessService } from '@main/services/remoteAccess'
+import { AttachmentPresenceService, OfficialRelayAccessService, RemoteAccessService } from '@main/services/remoteAccess'
 import { RuntimeQuitConfirmationService } from '@main/services/RuntimeQuitConfirmationService'
 import { SandboxDiagnosticsService } from '@main/services/SandboxDiagnosticsService'
 import { SandboxService } from '@main/services/SandboxService'
@@ -166,6 +166,7 @@ export const services = {
   CitationPreviewService,
   DesktopRegionService,
   CherryCloudService,
+  OfficialRelayAccessService,
   CherryCloudNotificationService,
   DeepSeekHarnessService,
   HermesDashboardService,
@@ -225,6 +226,7 @@ export const services = {
   McpAppViewService,
   BinaryManager,
   BossFangService,
+  PowerShellRuntimeService,
   OpenClawService,
   PdfTranslationService,
   ClaudeCodeBinaryService,

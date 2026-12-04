@@ -747,12 +747,15 @@ export class UarRuntimeConnection implements AgentRuntimeConnection {
   }
 
   private hasCompletedSourceRun(sourceRunId: string): boolean {
+    const token = this.input.resumeToken
+    if (!token) return false
+    const sourceMessages = agentSessionMessageService.listUarResumeMessageIds(this.input.sessionId, token)
     const completed = this.loadSessionMessages().some(
       (message) =>
         message.role === 'assistant' &&
         (message.status === 'success' ||
           (message.status === 'paused' && !(message.data.parts ?? []).some((part) => isToolUIPart(part)))) &&
-        message.runtimeResumeToken === this.input.resumeToken &&
+        sourceMessages.has(message.id) &&
         !(message.data.parts ?? []).some(
           (part) => isToolUIPart(part) && !['output-available', 'output-error', 'output-denied'].includes(part.state)
         )

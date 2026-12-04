@@ -15,12 +15,14 @@ import { parse } from 'yaml'
 // CJS build script — vitest interops the module.exports fine.
 import {
   assertPrebuiltPackages,
+  getNativeModuleFilters,
   keepPackages,
   prepareNativeModulesForElectron,
   prepareSystemSpeechHelper
 } from '../packaging/before-pack'
 
 const hostPlatform = process.platform === 'darwin' ? 'darwin' : process.platform === 'win32' ? 'win32' : 'linux'
+const foreignPlatform = hostPlatform === 'darwin' ? 'win32' : 'darwin'
 
 describe('prepareSystemSpeechHelper', () => {
   it('ships the x64 helper once and removes it before an ARM64 packaging pass', () => {
@@ -64,6 +66,22 @@ describe('prepareSystemSpeechHelper', () => {
 describe('assertPrebuiltPackages', () => {
   it.each(['arm64', 'x64'])('passes for the host platform on %s', (arch) => {
     expect(() => assertPrebuiltPackages(hostPlatform, arch)).not.toThrow()
+  })
+
+  it('keeps the target DataChannel binding and rejects a missing target package', () => {
+    const targetName =
+      hostPlatform === 'linux'
+        ? '@node-datachannel/linux-x64-gnu'
+        : hostPlatform === 'win32'
+          ? '@node-datachannel/win32-x64-msvc'
+          : '@node-datachannel/darwin-x64'
+    const foreignName =
+      foreignPlatform === 'darwin' ? '@node-datachannel/darwin-x64' : '@node-datachannel/win32-x64-msvc'
+    const filters = getNativeModuleFilters(hostPlatform, 'x64')
+
+    expect(filters).not.toContain(`!**/node_modules/${targetName}/**`)
+    expect(filters).toContain(`!**/node_modules/${foreignName}/**`)
+    expect(() => assertPrebuiltPackages(foreignPlatform, 'x64')).toThrow(foreignName)
   })
 
   it('reports the missing packages by name', () => {

@@ -6,6 +6,7 @@ import { seedSessionRoot } from '@test-helpers/db'
 import { resolveMigrationsPath } from '@test-helpers/db/internal/migrationsPath'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { applyMigrations } from '@data/db/applyMigrations'
@@ -802,7 +803,8 @@ describe('applyMigrations over a populated database', () => {
 
     const journalAfter = sqlite.prepare('SELECT hash, created_at FROM __drizzle_migrations ORDER BY id').all()
     expect(journalAfter.slice(0, journalBefore.length)).toEqual(journalBefore)
-    expect(journalAfter.length - journalBefore.length).toBe(4)
+    const bundled = readMigrationFiles({ migrationsFolder: resolveMigrationsPath() })
+    expect(journalAfter).toEqual(bundled.map(({ hash, folderMillis }) => ({ hash, created_at: folderMillis })))
     const row = sqlite.prepare("SELECT runtime_resume_token FROM agent_session_message WHERE id = 'reply'").get() as {
       runtime_resume_token: string
     }

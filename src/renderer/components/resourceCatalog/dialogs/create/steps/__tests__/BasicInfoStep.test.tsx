@@ -127,7 +127,6 @@ describe('BasicInfoStep', () => {
     render(<Harness showAgentFields />)
 
     expect(screen.getByRole('radio', { name: /runtime.option.pi_durable/ })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /runtime\.option\.pi\b/ })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /runtime.option.claude_code/ })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /runtime.option.uar/ })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /runtime.option.dsh/ })).not.toBeInTheDocument()
@@ -137,19 +136,22 @@ describe('BasicInfoStep', () => {
     )
   })
 
-  it.each(['pi', 'claude-code'] as const)('still displays the runtime summary for an existing %s agent', (runtime) => {
-    function ExistingAgentRuntime() {
-      const { t } = useTranslation()
-      return <AgentRuntimeSummary value={runtime} t={t} />
+  it.each(['pi-durable', 'claude-code'] as const)(
+    'still displays the runtime summary for an existing %s agent',
+    (runtime) => {
+      function ExistingAgentRuntime() {
+        const { t } = useTranslation()
+        return <AgentRuntimeSummary value={runtime} t={t} />
+      }
+
+      render(<ExistingAgentRuntime />)
+
+      const key = runtime === 'pi-durable' ? 'pi_durable' : 'claude_code'
+      expect(screen.getByText(`library.config.agent.field.runtime.option.${key}`)).toBeVisible()
+      expect(screen.getByText(`library.config.agent.field.runtime.option_description.${key}`)).toBeVisible()
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     }
-
-    render(<ExistingAgentRuntime />)
-
-    const key = runtime === 'pi' ? 'pi' : 'claude_code'
-    expect(screen.getByText(`library.config.agent.field.runtime.option.${key}`)).toBeVisible()
-    expect(screen.getByText(`library.config.agent.field.runtime.option_description.${key}`)).toBeVisible()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-  })
+  )
 
   it('clears the missing-model warning when a prefilled model resolves asynchronously', async () => {
     const modelId = 'openai::gpt-4o' as UniqueModelId

@@ -1,25 +1,38 @@
-import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
 import { mergePathPrefixes } from '@main/utils/binaryEnv'
+import { BOSS_PUBLIC_BINARIES, getBossBinaryFilename, getPackagedBossBinary } from '@main/utils/bossCommandBinaries'
 import { atomicWriteFile } from '@main/utils/file'
 import { installThroughlinePack } from '@main/utils/throughlinePack'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 
+import {
+  type CommandDigests,
+  commandDigest,
+  installPublicBinaries,
+  removeOwnedCommandShims,
+  retireOldCommandFiles
+} from './commandFiles'
 import { integrationDirectory } from './integrationConfig'
-import { runIntegrationProcess } from './integrationProcess'
 import { installMiniCommands } from './miniCommands'
 import { shellRcContainsBlock, updateShellRcFile, withShellRcLock } from './shellRcFile'
+import { updateWindowsCommandPath } from './windowsCommandPath'
 
 const logger = loggerService.withContext('CommandPath')
 const marker = '# The Boss managed commands'
 const endMarker = '# End The Boss managed commands'
 const registrationFile = () => application.getPath('feature.prometheus.commands.registration_file')
 const legacyRegistrationFile = () => path.join(integrationDirectory(), 'path-registration.json')
-type Registration = { directory: string; added: boolean; files: string[] }
+type Registration = {
+  directory: string
+  added: boolean
+  files: string[]
+  digests?: CommandDigests
+  conflicts?: string[]
+}
 
 async function readRegistration(file: string): Promise<Registration | undefined> {
   try {
@@ -41,7 +54,19 @@ async function readRegistration(file: string): Promise<Registration | undefined>
     ) {
       throw new Error('Managed command registration has an invalid or foreign directory; no cleanup performed')
     }
-    return { directory: expected, added: record.added, files: record.files }
+    const digests = record.digests
+    if (
+      digests !== undefined &&
+      (!digests ||
+        typeof digests !== 'object' ||
+        !Object.entries(digests).every(
+          ([name, hash]) =>
+            BOSS_PUBLIC_BINARIES.map(getBossBinaryFilename).includes(name) && /^[a-f0-9]{64}$/u.test(hash)
+        ))
+    ) {
+      throw new Error('Managed command registration contains invalid executable checksums')
+    }
+    return { directory: expected, added: record.added, files: record.files, digests }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
     throw error
@@ -50,7 +75,20 @@ async function readRegistration(file: string): Promise<Registration | undefined>
 
 function shellBlocks(directory: string): Map<string, string> {
   const quoted = `'${directory.replace(/'/g, `'"'"'`)}'`
-  const shell = `if [ -d ${quoted} ]; then\n  _boss_commands=${quoted}\n  case ":$PATH:" in *":$_boss_commands:"*) ;; *) export PATH="$_boss_commands:$PATH" ;; esac\n  unset _boss_commands\nfi`
+  const shell = `if [ -d ${quoted} ]; then
+  _boss_commands=${quoted}
+  _boss_path=\${PATH-}:
+  _boss_new_path=$_boss_commands
+  while [ -n "$_boss_path" ]; do
+    _boss_entry=\${_boss_path%%:*}
+    _boss_path=\${_boss_path#*:}
+    if [ "$_boss_entry" != "$_boss_commands" ]; then
+      _boss_new_path="$_boss_new_path:$_boss_entry"
+    fi
+  done
+  export PATH="$_boss_new_path"
+  unset _boss_commands _boss_path _boss_new_path _boss_entry
+fi`
   const home = application.getPath('external.shell.home')
   return new Map(
     [
@@ -61,7 +99,7 @@ function shellBlocks(directory: string): Map<string, string> {
       ['.zshrc', shell],
       [
         path.join('.config', 'fish', 'conf.d', 'the-boss.fish'),
-        `if test -d ${quoted}\n  fish_add_path --path ${quoted}\nend`
+        `if test -d ${quoted}\n  fish_add_path --path --move --prepend ${quoted}\nend`
       ]
     ].map(([relative, command]) => [path.join(home, relative), `${marker}\n${command}\n${endMarker}`])
   )
@@ -89,24 +127,42 @@ async function retireLegacyCleanup(directory: string): Promise<void> {
   )
 }
 
+async function assertCommandDirectory(directory: string): Promise<void> {
+  const entry = await fs.lstat(directory)
+  if (!entry.isDirectory()) throw new Error(`Expected a regular managed command directory: ${directory}`)
+}
+
+async function writeRegistration(file: string, registration: Registration): Promise<void> {
+  const serialized = JSON.stringify(registration)
+  const current = await fs.readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  })
+  if (current !== serialized) await atomicWriteFile(AbsoluteFilePathSchema.parse(file), serialized, { mode: 0o600 })
+}
+
 export async function commandPathInstalled(): Promise<boolean> {
   try {
     const value = await readRegistration(registrationFile())
     const directory = application.getPath('feature.prometheus.commands')
-    if (!value || value.directory !== directory) return false
-    await fs.access(path.join(directory, process.platform === 'win32' ? 'compass.exe' : 'compass'))
+    if (!value?.digests) return false
+    await assertCommandDirectory(directory)
+    const current = await Promise.all(
+      BOSS_PUBLIC_BINARIES.map(async (name) => {
+        const filename = getBossBinaryFilename(name)
+        const expected = value.digests?.[filename]
+        if (!expected) return false
+        const [packaged, installed] = await Promise.all([
+          commandDigest(getPackagedBossBinary(name)),
+          commandDigest(path.join(directory, filename))
+        ])
+        return expected === packaged && expected === installed
+      })
+    )
+    if (!current.every(Boolean)) return false
     if (process.platform === 'win32') {
-      const script = "[Environment]::GetEnvironmentVariable('Path', 'User')"
-      const output = await runIntegrationProcess('powershell.exe', [
-        '-NoProfile',
-        '-NonInteractive',
-        '-EncodedCommand',
-        Buffer.from(script, 'utf16le').toString('base64')
-      ])
-      return output
-        .trim()
-        .split(';')
-        .some((entry) => entry.replace(/\\$/, '').toLowerCase() === directory.replace(/\\$/, '').toLowerCase())
+      const state = await updateWindowsCommandPath(directory, 'inspect')
+      return state.first && state.conflicts.length === 0
     }
     return (
       await Promise.all([...shellBlocks(directory)].map(([file, block]) => shellRcContainsBlock(file, block)))
@@ -116,62 +172,30 @@ export async function commandPathInstalled(): Promise<boolean> {
   }
 }
 
-export async function installCommandPath(options: { strict?: boolean } = {}): Promise<void> {
+export async function installCommandPath(options: { strict?: boolean; nativeOnly?: boolean } = {}): Promise<void> {
   const file = registrationFile()
   await withShellRcLock(file, async () => {
     const directory = application.getPath('feature.prometheus.commands')
     await fs.mkdir(directory, { recursive: true, mode: 0o700 })
+    await assertCommandDirectory(directory)
+    const prior = await readRegistration(file)
     const legacy = await readRegistration(legacyRegistrationFile())
     await retireLegacyCleanup(directory)
-    if (legacy && legacy.directory !== directory) await retireLegacyCleanup(legacy.directory)
-    for (const tool of ['compass', 'rust-mcp-filesystem', 'prometheus', 'pk', 'node']) {
-      const filename = process.platform === 'win32' ? `${tool}.exe` : tool
-      const target = path.join(directory, filename)
-      const temporary = `${target}.tmp-${randomUUID()}`
-      try {
-        await fs.copyFile(path.join(application.getPath('cherry.bin'), filename), temporary)
-        if (process.platform !== 'win32') await fs.chmod(temporary, 0o755)
-        await fs.rename(temporary, target)
-      } finally {
-        await fs.rm(temporary, { force: true })
-      }
-    }
-    await installMiniCommands(directory)
-    await installThroughlinePack()
-    const registration = (await readRegistration(file)) ?? { directory, added: false, files: [] }
-    registration.directory = directory
+    const registration: Registration = prior ?? { directory, added: false, files: [] }
+    registration.digests = await installPublicBinaries(directory, prior?.digests, Boolean(prior && !prior.digests))
+    await retireOldCommandFiles(directory, {}, { legacy: prior !== undefined, remove: false })
     const failures: Error[] = []
     if (process.platform === 'win32') {
-      const script = `$ErrorActionPreference = 'Stop'
-$directory = $env:BOSS_COMMAND_DIRECTORY
-$current = [Environment]::GetEnvironmentVariable('Path', 'User')
-$entries = @($current -split ';' | Where-Object { $_ })
-if ($env:BOSS_LEGACY_COMMAND_DIRECTORY) { $entries = @($entries | Where-Object { $_.TrimEnd('\\') -ine $env:BOSS_LEGACY_COMMAND_DIRECTORY.TrimEnd('\\') }) }
-if (-not ($entries | Where-Object { $_.TrimEnd('\\') -ieq $directory.TrimEnd('\\') })) {
-  $entries += $directory
-  Write-Output 'added'
-}
-[Environment]::SetEnvironmentVariable('Path', ($entries -join ';'), 'User')
-Add-Type -Namespace Boss -Name Environment -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr result);'
-$result = [UIntPtr]::Zero
-[void][Boss.Environment]::SendMessageTimeout([IntPtr]0xffff, 0x001a, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)`
-      const output = await runIntegrationProcess(
-        'powershell.exe',
-        [
-          '-NoLogo',
-          '-NoProfile',
-          '-NonInteractive',
-          '-EncodedCommand',
-          Buffer.from(script, 'utf16le').toString('base64')
-        ],
-        {
-          env: {
-            BOSS_COMMAND_DIRECTORY: directory,
-            BOSS_LEGACY_COMMAND_DIRECTORY: legacy?.added && legacy.directory !== directory ? legacy.directory : ''
-          }
-        }
+      const state = await updateWindowsCommandPath(
+        directory,
+        'install',
+        legacy?.added && legacy.directory !== directory ? legacy.directory : ''
       )
-      registration.added ||= output.includes('added')
+      registration.added ||= state.added
+      registration.conflicts = state.conflicts
+      if (state.conflicts.length) {
+        failures.push(new Error(`Windows machine PATH takes precedence for: ${state.conflicts.join(', ')}`))
+      }
     } else {
       registration.files = [...shellBlocks(directory).keys()]
       for (const [shellFile, block] of shellBlocks(directory)) {
@@ -179,24 +203,28 @@ $result = [UIntPtr]::Zero
           await updateShellRcFile(shellFile, block, application.getPath('feature.prometheus.commands.rc_backups'))
         } catch (error) {
           const failure = error as Error
-          logger.warn('Shell PATH registration refused; user file left intact', {
-            file: shellFile,
-            error: failure.message
-          })
+          logger.warn('Shell PATH registration requires repair', { file: shellFile, error: failure.message })
           failures.push(failure)
         }
       }
       registration.added = failures.length === 0
     }
-    const serialized = JSON.stringify(registration)
-    let current: string | undefined
-    try {
-      current = await fs.readFile(file, 'utf8')
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    await writeRegistration(file, registration)
+    if (legacy && legacy.directory !== directory) {
+      try {
+        await assertCommandDirectory(legacy.directory)
+        await retireLegacyCleanup(legacy.directory)
+        await removeOwnedCommandShims(legacy.directory)
+        await retireOldCommandFiles(legacy.directory, legacy.digests ?? {}, { legacy: true, remove: true })
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+      await fs.rm(legacyRegistrationFile(), { force: true })
     }
-    if (current !== serialized) await atomicWriteFile(AbsoluteFilePathSchema.parse(file), serialized, { mode: 0o600 })
-    if (failures.length === 0) await fs.rm(legacyRegistrationFile(), { force: true })
+    if (!options.nativeOnly) {
+      await installMiniCommands(directory)
+      await installThroughlinePack()
+    }
     Object.assign(
       process.env,
       mergePathPrefixes(
@@ -206,8 +234,11 @@ $result = [UIntPtr]::Zero
         [directory]
       )
     )
-    if (options.strict && failures.length)
-      throw new AggregateError(failures, 'Shell PATH registration requires repair; user files were preserved')
+    if (failures.length) {
+      const detail = failures.map((failure) => failure.message).join('\n')
+      if (options.strict) throw new AggregateError(failures, detail)
+      logger.warn(detail)
+    }
   })
 }
 
@@ -218,14 +249,25 @@ export async function removeCommandPath(): Promise<void> {
     ).filter((value): value is Registration => value !== undefined)
     for (const registration of registrations) {
       if (process.platform === 'win32' && registration.added) {
-        const script = `$value = [Environment]::GetEnvironmentVariable('Path', 'User'); [Environment]::SetEnvironmentVariable('Path', (($value -split ';' | Where-Object { $_.TrimEnd('\\') -ine $env:BOSS_COMMAND_DIRECTORY.TrimEnd('\\') }) -join ';'), 'User')`
-        await runIntegrationProcess(
-          'powershell.exe',
-          ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
-          { env: { BOSS_COMMAND_DIRECTORY: registration.directory } }
-        )
+        await updateWindowsCommandPath(registration.directory, 'remove')
       }
-      await retireLegacyCleanup(registration.directory)
+      try {
+        await assertCommandDirectory(registration.directory)
+        await retireLegacyCleanup(registration.directory)
+        await removeOwnedCommandShims(registration.directory)
+        await retireOldCommandFiles(registration.directory, registration.digests ?? {}, { legacy: true, remove: true })
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+    }
+    if (registrations.length) {
+      const privateBin = application.getPath('cherry.bin')
+      try {
+        await assertCommandDirectory(privateBin)
+        await removeOwnedCommandShims(privateBin)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
     }
     if (process.platform !== 'win32' && registrations.length) {
       for (const shellFile of shellBlocks(application.getPath('feature.prometheus.commands')).keys()) {

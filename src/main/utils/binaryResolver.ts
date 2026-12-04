@@ -6,6 +6,7 @@ import { application } from '@application'
 import { isWin } from '@main/core/platform'
 
 import { getBinarySearchDirs } from './binaryEnv'
+import { getPackagedBossBinary, isBossPublicBinary } from './bossCommandBinaries'
 import { isSameOrInside } from './file'
 
 /**
@@ -33,6 +34,7 @@ export async function getBinaryPath(name?: string): Promise<string> {
     return application.getPath('cherry.bin')
   }
 
+  if (isBossPublicBinary(name)) return getPackagedBossBinary(name)
   const binaryName = getBinaryName(name)
   for (const dir of searchDirs) {
     const candidate = path.join(dir, binaryName)

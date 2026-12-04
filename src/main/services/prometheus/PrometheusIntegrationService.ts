@@ -128,7 +128,9 @@ export class PrometheusIntegrationService extends BaseService {
     await this.operationRunner.initialize()
     await installPrometheusPack()
     await migrateIntegrationDocument()
-    await installCommandPath()
+    await installCommandPath().catch((error: unknown) => {
+      logger.warn('Managed CLI installation requires Repair PATH', { error })
+    })
     const config = readIntegrationConfig()
     this.serviceDiscovery = await discoverServiceCandidates(config)
     for (const workspace of agentWorkspaceService.list()) {

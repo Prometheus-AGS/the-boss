@@ -1,0 +1,145 @@
+param(
+  [Parameter(Mandatory = $true)][string]$Installer,
+  [Parameter(Mandatory = $true)][string]$Installation,
+  [Parameter(Mandatory = $true)][string]$PrometheusVersion,
+  [string]$PreviousInstaller = '',
+  [Parameter(Mandatory = $true)][string]$NodeExecutable,
+  [Parameter(Mandatory = $true)][string]$Validator,
+  [Parameter(Mandatory = $true)][string]$PlatformKey
+)
+
+$ErrorActionPreference = 'Stop'
+$profileRoot = New-Item -ItemType Directory -Path (Join-Path (Split-Path $Installation) 'profile')
+$env:THE_BOSS_PROFILE_ROOT = $profileRoot.FullName
+$commands = Join-Path $profileRoot 'config\commands'
+$privateBin = Join-Path $profileRoot 'config\bin'
+$prometheus = Join-Path $commands 'prometheus.exe'
+$bundled = Join-Path $Installation "resources\app.asar.unpacked\resources\binaries\$PlatformKey"
+$exe = Join-Path $Installation 'The Boss.exe'
+$external = New-Item -ItemType Directory -Path (Join-Path (Split-Path $Installation) 'independent')
+$pathKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+$options = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
+$original = $pathKey.GetValue('Path', $null, $options)
+$kind = if ($null -ne $original) { $pathKey.GetValueKind('Path') } else { [Microsoft.Win32.RegistryValueKind]::ExpandString }
+$originalToken = $env:GH_TOKEN
+$originalGhEnterpriseToken = $env:GH_ENTERPRISE_TOKEN
+$env:GH_TOKEN = $null
+$env:GH_ENTERPRISE_TOKEN = $null
+
+function Run-Installer($file) {
+  $process = Start-Process -FilePath $file -ArgumentList @('/S', '/currentuser', "/D=$Installation") -PassThru -Wait
+  if ($process.ExitCode -ne 0) { throw "Installer failed with exit code $($process.ExitCode)" }
+}
+
+function Read-EffectivePath {
+  $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+  $local = [Environment]::ExpandEnvironmentVariables($pathKey.GetValue('Path', '', $options))
+  "$machine;$local"
+}
+
+function Verify-PublicCommands {
+  $user = $pathKey.GetValue('Path', '', $options) -split ';'
+  if ($user[0] -ne $commands) { throw 'Managed command directory does not lead the Windows user PATH' }
+  $oldProcessPath = $env:Path
+  try {
+    $env:Path = Read-EffectivePath
+    $cmdFirst = & "$env:SystemRoot\System32\cmd.exe" /d /c 'where.exe prometheus' | Select-Object -First 1
+    $psFirst = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command '(Get-Command prometheus.exe -CommandType Application).Source'
+    if ($cmdFirst -ne $prometheus -or $psFirst -ne $prometheus) {
+      throw "Unexpected resolution in Command Prompt ($cmdFirst) or PowerShell ($psFirst)"
+    }
+    if ((& prometheus.exe --version).Trim() -ne "prometheus $PrometheusVersion") {
+      throw "Unexpected installed Prometheus version"
+    }
+    foreach ($binary in @('prometheus.exe', 'compass.exe', 'rust-mcp-filesystem.exe', 'pk.exe')) {
+      if ((Get-FileHash (Join-Path $commands $binary)).Hash -ne (Get-FileHash (Join-Path $bundled $binary)).Hash) {
+        throw "Installed $binary does not match its packaged executable"
+      }
+    }
+    if (Test-Path (Join-Path $commands 'node.exe')) { throw 'Private Node was exported to the user PATH' }
+  } finally {
+    $env:Path = $oldProcessPath
+  }
+}
+
+try {
+  if ($PreviousInstaller) {
+    Run-Installer $PreviousInstaller
+    New-Item -ItemType Directory -Path $privateBin, $commands -Force | Out-Null
+    Copy-Item (Join-Path $bundled 'prometheus.exe') $privateBin
+    Copy-Item (Join-Path $bundled 'prometheus.exe') $external
+    # A different executable simulates stale bytes even when the CLI version pin stayed the same.
+    Copy-Item (Join-Path $bundled 'pk.exe') $prometheus
+    Copy-Item $prometheus (Join-Path $privateBin 'prometheus.exe') -Force
+    $receipt = Join-Path $profileRoot 'config\config\path-registration.json'
+    New-Item -ItemType Directory -Path (Split-Path $receipt) -Force | Out-Null
+    [IO.File]::WriteAllText($receipt, (@{ directory = $commands; added = $true; files = @() } | ConvertTo-Json -Compress))
+    Copy-Item (Join-Path $bundled 'node.exe') $privateBin
+    Copy-Item (Join-Path $bundled 'node.exe') $commands
+    $legacyDirectory = New-Item -ItemType Directory -Path (Join-Path $profileRoot 'user-data\commands') -Force
+    Copy-Item $prometheus $legacyDirectory.FullName
+    $legacyReceipt = Join-Path $profileRoot 'user-data\Data\Prometheus\path-registration.json'
+    New-Item -ItemType Directory -Path (Split-Path $legacyReceipt) -Force | Out-Null
+    @{ directory = $legacyDirectory.FullName; added = $true; files = @() } | ConvertTo-Json -Compress | Set-Content -LiteralPath $legacyReceipt -Encoding ascii
+    $pathKey.SetValue('Path', "$external;$legacyDirectory;$commands;$original", $kind)
+
+    Run-Installer $Installer
+    Verify-PublicCommands
+    if (Test-Path (Join-Path $legacyDirectory 'prometheus.exe')) { throw 'Legacy managed executable was kept' }
+    if ($legacyDirectory.FullName -in ($pathKey.GetValue('Path', '', $options) -split ';')) { throw 'Legacy PATH entry was kept' }
+    if (!(Test-Path (Join-Path $external 'prometheus.exe'))) { throw 'Independent executable was removed' }
+
+    Copy-Item (Join-Path $bundled 'pk.exe') $prometheus -Force
+    $registered = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+    $registered.digests.'prometheus.exe' = (Get-FileHash $prometheus).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText($receipt, ($registered | ConvertTo-Json -Compress))
+    $lock = [IO.File]::Open($prometheus, 'Open', 'Read', 'Read')
+    try {
+      $blocked = Start-Process -FilePath $exe -ArgumentList '--install-managed-path' -PassThru -Wait
+      if ($blocked.ExitCode -eq 0) { throw 'Replacing an in-use executable reported success' }
+    } finally { $lock.Dispose() }
+    $repair = Start-Process -FilePath $exe -ArgumentList '--install-managed-path' -PassThru -Wait
+    if ($repair.ExitCode -ne 0) { throw 'Command repair failed after the lock was released' }
+    Verify-PublicCommands
+
+    $machineKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey(
+      'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true
+    )
+    if (!$machineKey) { throw 'Windows release validation needs an isolated runner with access to the machine PATH' }
+    $machinePath = $machineKey.GetValue('Path', '', $options)
+    $machineKind = $machineKey.GetValueKind('Path')
+    try {
+      $machineKey.SetValue('Path', "$machinePath;$external", $machineKind)
+      $check = Start-Process -FilePath $exe -ArgumentList '--install-managed-path' -PassThru -Wait
+      if ($check.ExitCode -ne 0) { throw 'Installer actor failed to report the machine PATH conflict' }
+      $conflict = Join-Path $external 'prometheus.exe'
+      $reported = (Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json).conflicts
+      if ($conflict -notin $reported -or !(Test-Path -LiteralPath $conflict)) {
+        throw 'Machine PATH conflict was not reported or its independent executable was removed'
+      }
+    } finally {
+      $machineKey.SetValue('Path', $machinePath, $machineKind)
+      $machineKey.Dispose()
+    }
+  } else {
+    Run-Installer $Installer
+    Verify-PublicCommands
+  }
+
+  & $NodeExecutable $Validator $PlatformKey (Join-Path $Installation 'resources')
+  if ($LASTEXITCODE -ne 0) { throw 'Installed application payload validation failed' }
+  $uninstaller = Get-ChildItem -LiteralPath $Installation -Filter 'Uninstall*.exe' | Select-Object -First 1
+  if (!$uninstaller) { throw 'No installed uninstaller found' }
+  $cleanup = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -PassThru -Wait
+  if ($cleanup.ExitCode -ne 0) { throw 'Uninstall failed' }
+  if ($commands -in ($pathKey.GetValue('Path', '', $options) -split ';') -or (Test-Path $prometheus)) {
+    throw 'Uninstall left behind a managed PATH entry or executable'
+  }
+  Write-Output 'Windows installed command precedence, payloads, and uninstall verified'
+} finally {
+  if ($null -eq $original) { $pathKey.DeleteValue('Path', $false) }
+  else { $pathKey.SetValue('Path', $original, $kind) }
+  $pathKey.Dispose()
+  $env:GH_TOKEN = $originalToken
+  $env:GH_ENTERPRISE_TOKEN = $originalGhEnterpriseToken
+}

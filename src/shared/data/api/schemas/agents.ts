@@ -66,7 +66,7 @@ export const UarModelAssignmentSchema = z.discriminatedUnion('source', [
   })
 ])
 export type UarModelAssignment = z.infer<typeof UarModelAssignmentSchema>
-export const AGENT_TYPES = ['claude-code', 'pi', 'pi-durable', 'dsh', 'uar', 'local'] as const
+export const AGENT_TYPES = ['claude-code', 'pi-durable', 'dsh', 'uar', 'local'] as const
 
 export const AgentTypeSchema = z.enum(AGENT_TYPES)
 export type AgentType = z.infer<typeof AgentTypeSchema>

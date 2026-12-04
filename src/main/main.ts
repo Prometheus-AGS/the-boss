@@ -29,7 +29,7 @@ import { MINI_APP_SCHEME_DECLARATION } from '@main/features/miniApp/runtime/prot
 import { runDataReset } from '@main/services/dataReset'
 import { initSentry } from '@main/services/errorReporting'
 import { CHERRY_MEDIA_SCHEME_DECLARATION } from '@main/services/mediaProtocol'
-import { removeCommandPath } from '@main/services/prometheus/commandPath'
+import { installCommandPath, removeCommandPath } from '@main/services/prometheus/commandPath'
 import { configureRemoteDebugging } from '@main/services/remoteDebugging'
 import { runUserDataRelocation } from '@main/services/userDataRelocation'
 import { getApplicationId } from '@main/utils/appEdition'
@@ -38,8 +38,10 @@ import { registerIpc } from './ipc'
 import { versionService } from './services/VersionService'
 
 // should be the first to resolveUserDataLocation()
+const installManagedPath = process.argv.includes('--install-managed-path')
+const removeManagedPath = process.argv.includes('--remove-managed-path')
 resolveUserDataLocation()
-requireSingleInstance()
+if (!installManagedPath && !removeManagedPath) requireSingleInstance()
 configureChromiumFlags()
 configureRemoteDebugging()
 initCrashTelemetry()
@@ -58,8 +60,9 @@ protocol.registerSchemesAsPrivileged([
 const logger = loggerService.withContext('MainEntry')
 
 const startApp = async () => {
-  if (process.argv.includes('--remove-managed-path')) {
-    await removeCommandPath()
+  if (installManagedPath || removeManagedPath) {
+    if (installManagedPath) await installCommandPath({ nativeOnly: true })
+    else await removeCommandPath()
     app.exit(0)
     return
   }
@@ -87,6 +90,10 @@ const startApp = async () => {
     app.setAppUserModelId(`${getApplicationId()}${app.isPackaged ? '' : '.Development'}`)
   }
 
+  // Match legacy command copies against the private binaries before BinaryManager updates them.
+  await installCommandPath({ nativeOnly: true }).catch((error: unknown) => {
+    logger.warn('Managed CLI installation requires Repair PATH', { error })
+  })
   // Start lifecycle (BeforeReady runs parallel with app.whenReady)
   application.registerAll(serviceList)
   const bootstrapPromise = application.bootstrap()
