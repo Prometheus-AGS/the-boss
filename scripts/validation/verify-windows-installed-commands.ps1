@@ -13,6 +13,8 @@ $profileRoot = New-Item -ItemType Directory -Path (Join-Path (Split-Path $Instal
 $env:THE_BOSS_PROFILE_ROOT = $profileRoot.FullName
 $commands = Join-Path $profileRoot 'config\commands'
 $privateBin = Join-Path $profileRoot 'config\bin'
+$receipt = Join-Path $profileRoot 'config\config\path-registration.json'
+$publicBinaries = @('prometheus.exe', 'compass.exe', 'rust-mcp-filesystem.exe', 'pk.exe')
 $prometheus = Join-Path $commands 'prometheus.exe'
 $bundled = Join-Path $Installation "resources\app.asar.unpacked\resources\binaries\$PlatformKey"
 $exe = Join-Path $Installation 'The Boss.exe'
@@ -49,6 +51,9 @@ function Get-InstallerSha256([string]$File) {
 }
 
 function Verify-PublicCommands {
+  if (!(Test-Path -LiteralPath $receipt -PathType Leaf)) { throw 'The installer did not record ownership of its commands' }
+  $registration = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+  if (!$registration.added -or $registration.directory -ne $commands) { throw 'The managed command receipt does not match the installed user PATH entry' }
   $user = $pathKey.GetValue('Path', '', $options) -split ';'
   if ($user[0] -ne $commands) { throw 'Managed command directory does not lead the Windows user PATH' }
   $oldProcessPath = $env:Path
@@ -62,8 +67,9 @@ function Verify-PublicCommands {
     if ((& prometheus.exe --version).Trim() -ne "prometheus $PrometheusVersion") {
       throw "Unexpected installed Prometheus version"
     }
-    foreach ($binary in @('prometheus.exe', 'compass.exe', 'rust-mcp-filesystem.exe', 'pk.exe')) {
-      if ((Get-InstallerSha256 (Join-Path $commands $binary)) -ne (Get-InstallerSha256 (Join-Path $bundled $binary))) {
+    foreach ($binary in $publicBinaries) {
+      $digest = Get-InstallerSha256 (Join-Path $commands $binary)
+      if ($digest -ne (Get-InstallerSha256 (Join-Path $bundled $binary)) -or $digest -ne $registration.digests.$binary) {
         throw "Installed $binary does not match its packaged executable"
       }
     }
@@ -75,10 +81,10 @@ function Verify-PublicCommands {
 
 function Verify-CommandCleanup {
   $entryRemains = $commands -in ($pathKey.GetValue('Path', '', $options) -split ';')
-  $executableRemains = Test-Path -LiteralPath $prometheus
-  $receiptRemains = Test-Path -LiteralPath (Join-Path $profileRoot 'config\config\path-registration.json')
-  if ($entryRemains -or $executableRemains -or $receiptRemains) {
-    throw "Managed command cleanup is incomplete. PATH entry: $entryRemains. Executable: $executableRemains. Receipt: $receiptRemains."
+  $remaining = @($publicBinaries | Where-Object { Test-Path -LiteralPath (Join-Path $commands $_) })
+  $receiptRemains = Test-Path -LiteralPath $receipt
+  if ($entryRemains -or $remaining.Count -or $receiptRemains) {
+    throw "Managed command cleanup is incomplete. PATH entry: $entryRemains. Executables: $remaining. Receipt: $receiptRemains."
   }
 }
 
@@ -91,7 +97,6 @@ try {
     # A different executable simulates stale bytes even when the CLI version pin stayed the same.
     Copy-Item (Join-Path $bundled 'pk.exe') $prometheus
     Copy-Item $prometheus (Join-Path $privateBin 'prometheus.exe') -Force
-    $receipt = Join-Path $profileRoot 'config\config\path-registration.json'
     New-Item -ItemType Directory -Path (Split-Path $receipt) -Force | Out-Null
     [IO.File]::WriteAllText($receipt, (@{ directory = $commands; added = $true; files = @() } | ConvertTo-Json -Compress))
     Copy-Item (Join-Path $bundled 'node.exe') $privateBin
@@ -166,6 +171,9 @@ try {
   if ($cleanup.ExitCode -ne 0) { throw "Uninstall exited with code $($cleanup.ExitCode)" }
   if (Test-Path -LiteralPath $appExe) { throw 'Uninstall left behind the application executable' }
   Verify-CommandCleanup
+  if ($PreviousInstaller -and !(Test-Path -LiteralPath (Join-Path $external 'prometheus.exe'))) {
+    throw 'Uninstall removed the independent Prometheus executable'
+  }
   Write-Output 'Windows installed command precedence, payloads, and uninstall verified'
 } finally {
   if ($null -eq $original) { $pathKey.DeleteValue('Path', $false) }
