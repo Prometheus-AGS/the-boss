@@ -1,8 +1,10 @@
+import { execFile } from 'node:child_process'
 import path from 'node:path'
+import { promisify } from 'node:util'
 
 import { BOSS_PUBLIC_BINARIES, getBossBinaryFilename } from '@main/utils/bossCommandBinaries'
 
-import { runIntegrationProcess } from './integrationProcess'
+const execFileAsync = promisify(execFile)
 
 type WindowsPathState = { added: boolean; first: boolean; conflicts: string[] }
 
@@ -66,11 +68,14 @@ export async function updateWindowsCommandPath(
 ): Promise<WindowsPathState> {
   const systemRoot = process.env.SystemRoot || 'C:\\Windows'
   const powershell = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const output = await runIntegrationProcess(
+  // Windows PowerShell can emit CLIXML diagnostics on stderr even on success.
+  const { stdout } = await execFileAsync(
     powershell,
     ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
     {
+      windowsHide: true,
       env: {
+        ...process.env,
         BOSS_COMMAND_DIRECTORY: directory,
         BOSS_LEGACY_COMMAND_DIRECTORY: legacyDirectory,
         BOSS_COMMAND_PATH_ACTION: action,
@@ -78,5 +83,5 @@ export async function updateWindowsCommandPath(
       }
     }
   )
-  return JSON.parse(output) as WindowsPathState
+  return JSON.parse(stdout) as WindowsPathState
 }
