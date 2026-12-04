@@ -1,5 +1,5 @@
 {
-  "version": "2.2.53",
+  "version": "2.2.54",
   "profile": "uar-enabled",
   "features": {
     "uar": true
@@ -9,42 +9,42 @@
     "darwin-x64",
     "win32-x64"
   ],
-  "source": "0afaf4b543385df132868e0199c0decf32132c39",
-  "publishedAt": "2026-12-03T13:00:30.632Z",
+  "source": "240e2a342f987ccb0ba936bcd1f3c58c330f2ba0",
+  "publishedAt": "2026-12-04T16:24:30.748Z",
   "pendingPlatforms": [],
   "artifacts": [
     {
-      "name": "The-Boss-2.2.53-mac-arm64.dmg",
-      "size": 809047448,
-      "sha256": "344cc99dafb8b28c92c9a11b21ee1c6543b180bc0dac79f7e5aa0b15f9026cbe",
-      "url": "https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.53/The-Boss-2.2.53-mac-arm64.dmg",
+      "name": "The-Boss-2.2.54-mac-arm64.dmg",
+      "size": 771456155,
+      "sha256": "726840f3bb366e4fb350d7f159b4da3a6b28f783bdf21e1e81d0a63dad4bc158",
+      "url": "https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.54/The-Boss-2.2.54-mac-arm64.dmg",
       "signing": "Developer ID (notarized)",
       "profile": "uar-enabled",
       "platform": "darwin",
       "arch": "arm64",
-      "source": "0afaf4b543385df132868e0199c0decf32132c39"
+      "source": "240e2a342f987ccb0ba936bcd1f3c58c330f2ba0"
     },
     {
-      "name": "The-Boss-2.2.53-mac-x64.dmg",
-      "size": 845349682,
-      "sha256": "9399184c37f097eef728ecfeaeb944879adc4377defc8f9c0124da40d4c9ce5c",
-      "url": "https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.53/The-Boss-2.2.53-mac-x64.dmg",
+      "name": "The-Boss-2.2.54-mac-x64.dmg",
+      "size": 817116357,
+      "sha256": "8df67459bbcb6bfe0b45848012bf3e37d79a5667dfc63ce17555f5f26fee6815",
+      "url": "https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.54/The-Boss-2.2.54-mac-x64.dmg",
       "signing": "Developer ID (notarized)",
       "profile": "uar-enabled",
       "platform": "darwin",
       "arch": "x64",
-      "source": "0afaf4b543385df132868e0199c0decf32132c39"
+      "source": "240e2a342f987ccb0ba936bcd1f3c58c330f2ba0"
     },
     {
-      "name": "The-Boss-2.2.53-win-x64-setup.exe",
-      "size": 698500337,
-      "sha256": "eb52f3ca86abd61bc4e1aaa10bbac847f0717412b7e89fb69c37987f8958ea39",
-      "url": "https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.53/The-Boss-2.2.53-win-x64-setup.exe",
+      "name": "The-Boss-2.2.54-win-x64-setup.exe",
+      "size": 702042753,
+      "sha256": "9001063d7c9a9c05c138550cf331855a3d423fae6b4808588a3def0f1ebe1781",
+      "url": "https://github.com/Prometheus-AGS/the-boss/releases/download/v2.2.54/The-Boss-2.2.54-win-x64-setup.exe",
       "signing": "unsigned",
       "profile": "uar-enabled",
       "platform": "win32",
       "arch": "x64",
-      "source": "0afaf4b543385df132868e0199c0decf32132c39"
+      "source": "240e2a342f987ccb0ba936bcd1f3c58c330f2ba0"
     }
   ]
 }
