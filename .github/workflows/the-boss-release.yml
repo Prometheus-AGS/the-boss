@@ -68,6 +68,7 @@ jobs:
       matrix: ${{ steps.select.outputs.matrix }}
       platforms: ${{ steps.select.outputs.platforms }}
       profile: ${{ steps.select.outputs.profile }}
+      complete: ${{ steps.select.outputs.complete }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -183,13 +184,15 @@ jobs:
           SIGN_APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           SIGN_APPLE_TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          echo "CSC_LINK=$SIGN_LINK" >> "$GITHUB_ENV"
-          echo "CSC_KEY_PASSWORD=$SIGN_PASSWORD" >> "$GITHUB_ENV"
-          if [ "${{ inputs.notarize_macos }}" == "true" ]; then
-            echo "APPLE_ID=$SIGN_APPLE_ID" >> "$GITHUB_ENV"
-            echo "APPLE_APP_SPECIFIC_PASSWORD=$SIGN_APPLE_PASSWORD" >> "$GITHUB_ENV"
-            echo "APPLE_TEAM_ID=$SIGN_APPLE_TEAM" >> "$GITHUB_ENV"
-          fi
+          {
+            echo "CSC_LINK=$SIGN_LINK"
+            echo "CSC_KEY_PASSWORD=$SIGN_PASSWORD"
+            if [ "${{ inputs.notarize_macos }}" == "true" ]; then
+              echo "APPLE_ID=$SIGN_APPLE_ID"
+              echo "APPLE_APP_SPECIFIC_PASSWORD=$SIGN_APPLE_PASSWORD"
+              echo "APPLE_TEAM_ID=$SIGN_APPLE_TEAM"
+            fi
+          } >> "$GITHUB_ENV"
       - name: Enable configured Windows signing
         if: runner.os == 'Windows' && env.HAS_WINDOWS_SIGNING == 'true'
         shell: bash
@@ -197,8 +200,10 @@ jobs:
           SIGN_LINK: ${{ secrets.WIN_CSC_LINK }}
           SIGN_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
-          echo "CSC_LINK=$SIGN_LINK" >> "$GITHUB_ENV"
-          echo "CSC_KEY_PASSWORD=$SIGN_PASSWORD" >> "$GITHUB_ENV"
+          {
+            echo "CSC_LINK=$SIGN_LINK"
+            echo "CSC_KEY_PASSWORD=$SIGN_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Enable App Store Connect notarization
         if: runner.os == 'macOS' && env.HAS_NOTARIZATION == 'true'
         shell: bash
@@ -210,9 +215,11 @@ jobs:
           KEY_PATH="$RUNNER_TEMP/AuthKey_$SIGN_API_KEY_ID.p8"
           printf '%s' "$SIGN_API_KEY_P8" > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
-          echo "APPLE_API_KEY=$KEY_PATH" >> "$GITHUB_ENV"
-          echo "APPLE_API_KEY_ID=$SIGN_API_KEY_ID" >> "$GITHUB_ENV"
-          echo "APPLE_API_ISSUER=$SIGN_API_ISSUER" >> "$GITHUB_ENV"
+          {
+            echo "APPLE_API_KEY=$KEY_PATH"
+            echo "APPLE_API_KEY_ID=$SIGN_API_KEY_ID"
+            echo "APPLE_API_ISSUER=$SIGN_API_ISSUER"
+          } >> "$GITHUB_ENV"
       - name: Build actual installers
         id: installer-build
         run: pnpm ${{ matrix.script }}
@@ -228,6 +235,15 @@ jobs:
           if-no-files-found: ignore
           compression-level: 0
           retention-days: 14
+      - name: Preserve Windows installer for failed-validation recovery
+        if: failure() && runner.os == 'Windows' && steps.installer-build.outcome == 'failure'
+        uses: actions/upload-artifact@v5
+        with:
+          name: recovery-unverified-setup-${{ matrix.arch }}-${{ github.run_id }}
+          path: dist/*-${{ matrix.arch }}-setup.exe
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 7
       - name: Publish installer to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -246,6 +262,7 @@ jobs:
       group: the-boss-public-release-${{ inputs.release_version }}
       cancel-in-progress: false
     needs: [prepare-release, build]
+    if: needs.prepare-release.outputs.complete == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

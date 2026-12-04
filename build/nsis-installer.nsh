@@ -13,7 +13,16 @@
 
 !macro customUnInstall
   ${IfNot} ${isUpdated}
-    ExecWait '"$INSTDIR\\${APP_EXECUTABLE_FILENAME}" --remove-managed-path'
+    Push $R1
+    SetOutPath "$INSTDIR"
+    ClearErrors
+    ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --remove-managed-path' $R1
+    ${If} ${Errors}
+      DetailPrint "Could not start managed command cleanup."
+    ${ElseIf} $R1 != 0
+      DetailPrint "Managed command cleanup exited with code $R1."
+    ${EndIf}
+    Pop $R1
   ${EndIf}
 !macroend
 
