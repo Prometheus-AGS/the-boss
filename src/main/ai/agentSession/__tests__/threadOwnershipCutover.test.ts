@@ -485,7 +485,7 @@ describe('agent thread ownership cutover, handoff, scoped autoGC, and post-upgra
   })
 
   it('executes post-upgrade reads, handoffs, and new checkpoint saves cleanly across v2.1.6 and v2.2.4 migrations (AC9)', async () => {
-    for (const baseline of ['0026_clammy_the_renegades', '0043_agent_session_head_recovery'] as const) {
+    for (const baseline of ['0026_romantic_iron_lad', '0045_agent_session_head_recovery'] as const) {
       const subDir = join(tempRoot, `upg-${baseline}`)
       mkdirSync(subDir, { recursive: true })
       const sqlite = new Database(join(subDir, 'upg.db'))
@@ -500,7 +500,7 @@ describe('agent thread ownership cutover, handoff, scoped autoGC, and post-upgra
           INSERT INTO agent_session (id, type, agent_id, name, workspace_id, order_key, last_activity_at, created_at, updated_at)
           VALUES ('s-u', 'conversation', 'ag-pi', 'Old Session', 'ws-u', 'a0', 100, 100, 100);
         `)
-        if (baseline === '0026_clammy_the_renegades') {
+        if (baseline === '0026_romantic_iron_lad') {
           sqlite.exec(`
             INSERT INTO agent_session_message (id, session_id, role, data, searchable_text, status, runtime_resume_token, created_at, updated_at)
             VALUES ('m-u-1', 's-u', 'assistant', '{"parts":[{"type":"text","text":"migrated reply"}]}', 'migrated reply', 'success', 'old-pi-tok', 101, 101);
@@ -521,7 +521,7 @@ describe('agent thread ownership cutover, handoff, scoped autoGC, and post-upgra
         const msg = db.select().from(agentSessionMessageTable).where(eq(agentSessionMessageTable.id, 'm-u-1')).get()
         expect(msg).toBeDefined()
         expect(msg?.contextId).toBeNull()
-        if (baseline === '0043_agent_session_head_recovery') {
+        if (baseline === '0045_agent_session_head_recovery') {
           expect(
             db.select().from(agentSessionContextTable).where(eq(agentSessionContextTable.id, 'ctx-u')).get()
           ).toBeUndefined()
