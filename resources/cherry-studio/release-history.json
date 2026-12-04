@@ -1,5 +1,9 @@
 [
   {
+    "version": "2.2.54",
+    "releaseNotes": "<!--LANG:en-->\nThe Boss 2.2.54\n- Install the bundled Prometheus CLI and other managed commands on Windows and prioritize them in new terminals.\n- Refresh older Boss-managed command copies on upgrade and keep the system Node on PATH.\n- Merge upstream improvements while retaining existing UAR session placement and conversation history.\n\n<!--LANG:zh-CN-->\nThe Boss 2.2.54\n- 在 Windows 上安装内置的 Prometheus CLI 和其他托管命令，并在新终端中优先使用这些命令。\n- 升级时更新由 The Boss 管理的旧命令，并保留系统 Node 的 PATH 优先级。\n- 合并上游改进，保留现有 UAR 会话绑定和对话历史。\n<!--LANG:END-->"
+  },
+  {
     "version": "2.2.53",
     "releaseNotes": "<!--LANG:en-->\nThe Boss 2.2.53\n- Bundle Universal Agent Runtime 1.4.0-rc.7 and Prometheus Mini Skills 1.23.1.\n- Install Throughline 0.2.0 with Storyteller, Project Wiring, and their local tools.\n- Integrate Cherry Studio 2.2.6 updates for agent goals, local agents, and workspace archives.\n- Preserve existing session bindings and database history during upgrade.\n- Restore Windows shortcuts after an in-app update.\n\n<!--LANG:zh-CN-->\nThe Boss 2.2.53\n- 内置 Universal Agent Runtime 1.4.0-rc.7 和 Prometheus Mini Skills 1.23.1。\n- 随应用安装 Throughline 0.2.0，包含 Storyteller、Project Wiring 和本地工具。\n- 合并 Cherry Studio 2.2.6 中的智能体目标、本地智能体和工作区归档更新。\n- 升级时保留现有会话绑定和数据库历史。\n- 修复 Windows 应用内更新后快捷方式丢失的问题。\n<!--LANG:END-->"
   },

@@ -47,8 +47,8 @@ function loadIntegrationBinaries({ required = false, platform: targetPlatform } 
       ...tool,
       required,
       versionFile: `.${tool.name}-version`,
-      ...(['bossfang', 'compass'].includes(tool.name) && targetPlatform
-        ? { contentSha256: tool.packages[targetPlatform]?.sha256 }
+      ...(targetPlatform && tool.packages[targetPlatform]?.archive === 'none'
+        ? { contentSha256: tool.packages[targetPlatform].sha256 }
         : {}),
       ...(tool.name === 'uar-sidecar'
         ? {

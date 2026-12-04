@@ -165,6 +165,8 @@ describe('main-bundled workspace packages', () => {
     let checked = 0
     for (const [name, spec] of Object.entries<string>({ ...root.dependencies, ...root.devDependencies })) {
       if (!spec.startsWith('workspace:') || isMainExternalModule(name)) continue
+      // The UAR A2UI preview bundles its own Zod in the renderer.
+      if (name === '@prometheus-ags/a2ui-uar') continue
       const workspace = packageRequire(name, require)
       for (const dependency of Object.keys(workspace('./package.json').dependencies ?? {})) {
         if (!isMainExternalModule(dependency)) continue

@@ -1685,6 +1685,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "runtime_resume_token": {
+          "name": "runtime_resume_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "input_context_id": {
           "name": "input_context_id",
           "type": "text",

@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 
 import { application } from '@application'
 import { getBinarySearchDirs, mergeBinaryExecutionEnv, mergePathPrefixes } from '@main/utils/binaryEnv'
+import { getPackagedBossBinary, isBossPublicBinary } from '@main/utils/bossCommandBinaries'
 
 const OUTPUT_TAIL_LIMIT = 262_144
 
@@ -119,7 +120,7 @@ export function runIntegrationProcess(
         [application.getPath('feature.prometheus.commands'), ...getBinarySearchDirs()]
       )
     )
-    const child = spawn(command, args, {
+    const child = spawn(isBossPublicBinary(command) ? getPackagedBossBinary(command) : command, args, {
       cwd: options.cwd,
       env: { ...env, ...options.env },
       detached: process.platform !== 'win32',

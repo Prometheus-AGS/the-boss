@@ -32,6 +32,7 @@ export interface AgentSessionMessageBackendOptions {
   messageSnapshot?: () => MessageSnapshot | undefined
   /** Opaque runtime resume token persisted for future recovery; `undefined` when unknown. */
   runtimeResumeToken?: string | (() => string | undefined)
+  retainUarPlacement?: boolean
   /** Executing harness context id when message attribution cannot come from dispatch alone. */
   contextId?: () => string | undefined
   localTurnUsage?: () => LocalAgentTurnUsage | undefined
@@ -80,7 +81,11 @@ export class AgentSessionMessageBackend implements PersistenceBackend<'agents-db
           localSessionCost: this.opts.localSessionCost?.(),
           localTurnUsage: this.opts.localTurnUsage?.(),
           ...(contextId ? { contextId } : {}),
-          ...(runtimeResumeToken ? { nativeThreadId: runtimeResumeToken } : {}),
+          ...(runtimeResumeToken
+            ? this.opts.retainUarPlacement
+              ? { uarResumeToken: runtimeResumeToken }
+              : { nativeThreadId: runtimeResumeToken }
+            : {}),
           ...(runtimeStats ? { runtimeStats } : {}),
           partBody,
           message: {

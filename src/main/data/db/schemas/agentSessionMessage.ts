@@ -26,6 +26,7 @@ export const agentSessionMessageTable = sqliteTable(
     messageSnapshot: text({ mode: 'json' }).$type<MessageSnapshot>(),
     stats: text({ mode: 'json' }).$type<MessageStats>(),
     contextId: text().references(() => agentSessionContextTable.id),
+    runtimeResumeToken: text(),
     inputContextId: text().references(() => agentSessionContextTable.id),
     nativeInputId: text(),
     // On an input: the reply Main opened for it. Queued inputs are saved before their replies,

@@ -4,7 +4,9 @@ import type { CompactionSummaryCapability } from './compaction'
 
 export const BUILTIN_AGENT_COMPACTION_SUMMARIES = {
   'claude-code': 'available',
-  'pi-durable': 'available'
+  'pi-durable': 'available',
+  dsh: 'if-reported',
+  uar: 'unavailable'
 } satisfies Record<Exclude<AgentType, 'local'>, CompactionSummaryCapability>
 
 export type AgentSessionRuntimeControls = {

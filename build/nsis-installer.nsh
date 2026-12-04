@@ -217,6 +217,17 @@
     ; NSIS records $OUTDIR as the shortcut working directory.
     SetOutPath "$INSTDIR"
 
+    Push $R1
+    ${If} $installMode == "all"
+      ${StdUtils.ExecShellAsUser} $R1 "$appExe" "open" "--install-managed-path"
+    ${Else}
+      ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --install-managed-path' $R1
+      ${If} $R1 != 0
+        DetailPrint "Command registration requires repair. Launch The Boss to retry."
+      ${EndIf}
+    ${EndIf}
+    Pop $R1
+
     Push $R0
     Push $R1
     ; Use the selected scope's pre-uninstall folder; HKCU cleanup can clobber $installationDir.

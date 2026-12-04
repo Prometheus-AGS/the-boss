@@ -22,6 +22,7 @@ import {
 } from '../packaging/before-pack'
 
 const hostPlatform = process.platform === 'darwin' ? 'darwin' : process.platform === 'win32' ? 'win32' : 'linux'
+const foreignPlatform = hostPlatform === 'darwin' ? 'win32' : 'darwin'
 
 describe('prepareSystemSpeechHelper', () => {
   it('ships the x64 helper once and removes it before an ARM64 packaging pass', () => {

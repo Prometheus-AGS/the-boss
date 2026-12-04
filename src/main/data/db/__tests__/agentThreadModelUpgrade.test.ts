@@ -75,8 +75,43 @@ describe('agent thread model multi-version populated upgrade & dirty-data matrix
     rmSync(tempDir, { recursive: true, force: true })
   })
 
+  it('retains external UAR placement and session history from The Boss 2.2.53', () => {
+    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'boss-2253'), '0047_jittery_ego'))
+    const token = 'uarp1.previous-external-placement'
+    sqlite.exec(`
+      INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at)
+      VALUES ('uar-ws', 'Workspace', '/tmp/uar', 'user', 'a0', 100, 100);
+      INSERT INTO agent (id, type, name, instructions, order_key, created_at, updated_at)
+      VALUES ('uar-agent', 'uar', 'UAR Agent', '', 'a0', 100, 100);
+      INSERT INTO agent_session (id, type, agent_id, name, workspace_id, order_key, last_activity_at, created_at, updated_at)
+      VALUES ('uar-session', 'conversation', 'uar-agent', 'Bound session', 'uar-ws', 'a0', 100, 100, 100);
+      INSERT INTO agent_session_message (id, session_id, role, data, status, created_at, updated_at)
+      VALUES ('uar-root', 'uar-session', 'root', '{}', 'success', 100, 100);
+    `)
+    sqlite
+      .prepare(`
+      INSERT INTO agent_session_message (id, session_id, parent_id, role, data, status, runtime_resume_token, created_at, updated_at)
+      VALUES ('uar-reply', 'uar-session', 'uar-root', 'assistant', '{}', 'success', ?, 101, 101)
+    `)
+      .run(token)
+    sqlite.exec("UPDATE agent_session SET active_node_id = 'uar-reply' WHERE id = 'uar-session'")
+
+    applyMigrations(db, resolveMigrationsPath())
+    new SeedRunner(db).runAll(seeders)
+
+    expect(sqlite.prepare("SELECT active_node_id FROM agent_session WHERE id = 'uar-session'").get()).toEqual({
+      active_node_id: 'uar-reply'
+    })
+    expect(
+      sqlite.prepare("SELECT runtime_resume_token FROM agent_session_message WHERE id = 'uar-reply'").get()
+    ).toEqual({
+      runtime_resume_token: token
+    })
+    expect(sqlite.pragma('foreign_key_check')).toEqual([])
+  })
+
   it('upgrades from v2.1.6 (0026) with legacy runtime_resume_token, dsh/pi/claude-code, orphan & soft-deleted rows', () => {
-    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0026'), '0026_clammy_the_renegades'))
+    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0026'), '0026_romantic_iron_lad'))
 
     sqlite.exec(`
       INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at)
@@ -249,7 +284,7 @@ describe('agent thread model multi-version populated upgrade & dirty-data matrix
   })
 
   it('upgrades from v2.2.4 (0043) handling all 10 dirty-data fault scenarios safely and linearly', () => {
-    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0043'), '0043_agent_session_head_recovery'))
+    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0043'), '0045_agent_session_head_recovery'))
 
     sqlite.exec(`
       INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at)
@@ -406,7 +441,7 @@ describe('agent thread model multi-version populated upgrade & dirty-data matrix
   })
 
   it('upgrades from v2.2.6 (0044) with local CLI provider bindings & pending referenceHistory without bound user msg', () => {
-    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0044'), '0044_agent_provider_storage'))
+    applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0044'), '0046_agent_provider_storage'))
 
     sqlite.exec(`
       INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at)

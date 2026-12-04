@@ -32,7 +32,7 @@ const applyManagedShellEnv = (env: Record<string, string>) => {
   const bundledGitDir = getBundledGitDir()
   const binaryEnv = getBinaryExecutionEnv()
   const merged = mergeTieredPath(env, {
-    override: [shimsDir],
+    override: [application.getPath('feature.prometheus.commands'), shimsDir],
     beforeWindowsApps: getManagedPowerShellDirs(),
     fallback: [...standaloneToolDirs, ...(bundledGitDir ? [bundledGitDir] : [])]
   })

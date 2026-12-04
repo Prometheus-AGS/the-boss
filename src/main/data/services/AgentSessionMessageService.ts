@@ -328,6 +328,7 @@ type SaveAgentSessionMessageBaseParams = {
   deliveryReplyAnchor?: string
   runtimeAnchor?: unknown
   nativeThreadId?: string
+  uarResumeToken?: string
   runtimeStats?: MessageRuntimeStatsInput
   unchangedToolCallIds?: ReadonlySet<string>
   localSessionCost?: AgentSessionCostSnapshot
@@ -3098,17 +3099,52 @@ export class AgentSessionMessageService {
     const head = messageId ?? getAgentSessionHead(db, sessionId)
     if (!head) return null
     const branchContext = agentSessionContextService.resolveBranchContextTx(db, sessionId, head).branchContext?.row
-    return branchContext && branchContext.status === 'active' ? branchContext.nativeThreadId : null
+    if (branchContext?.status === 'active' && branchContext.nativeThreadId) return branchContext.nativeThreadId
+    const branch = db
+      .select({
+        id: sessionMessagesTable.id,
+        parentId: sessionMessagesTable.parentId,
+        token: sessionMessagesTable.runtimeResumeToken
+      })
+      .from(sessionMessagesTable)
+      .where(
+        and(
+          eq(sessionMessagesTable.sessionId, sessionId),
+          inArray(sessionMessagesTable.id, agentSessionPathIds(sessionId, head))
+        )
+      )
+      .all()
+    return orderAgentSessionPath(branch, head).findLast((row) => row.token)?.token ?? null
+  }
+
+  listUarResumeMessageIds(sessionId: string, token: string): Set<string> {
+    const rows = application
+      .get('DbService')
+      .getDb()
+      .select({ id: sessionMessagesTable.id })
+      .from(sessionMessagesTable)
+      .where(and(eq(sessionMessagesTable.sessionId, sessionId), eq(sessionMessagesTable.runtimeResumeToken, token)))
+      .all()
+    return new Set(rows.map(({ id }) => id))
   }
 
   /**
    * Every native thread identity still claimed by a non-reclaimable context —
-   * the keep-set for the agent orphan sweep (zero reads of message.runtime_resume_token).
+   * the keep-set for the agent orphan sweep.
    * Trashed sessions retain `active`/`pending` contexts until purge cascade-deletes them,
-   * while superseded cross-harness contexts transition to `reclaimable` so autoGC can reclaim them.
+   * while superseded contexts transition to `reclaimable`. External UAR placements remain on messages.
    */
   listAllRuntimeResumeTokens(): Set<string> {
-    return agentSessionContextService.listActiveNativeThreadIds()
+    const tokens = agentSessionContextService.listActiveNativeThreadIds()
+    const placements = application
+      .get('DbService')
+      .getDb()
+      .selectDistinct({ token: sessionMessagesTable.runtimeResumeToken })
+      .from(sessionMessagesTable)
+      .where(isNotNull(sessionMessagesTable.runtimeResumeToken))
+      .all()
+    for (const { token } of placements) if (token) tokens.add(token)
+    return tokens
   }
 
   listRuntimeResumeTokensBySession(sessionIds: readonly string[]): Map<string, Set<string>> {
@@ -3284,6 +3320,7 @@ export class AgentSessionMessageService {
               status,
               ...(existingRow.contextId === null && resolvedContextId ? { contextId: resolvedContextId } : {}),
               data: stored.data,
+              runtimeResumeToken: params.uarResumeToken,
               modelId,
               messageSnapshot,
               stats,
@@ -3349,6 +3386,7 @@ export class AgentSessionMessageService {
       sessionId,
       role: message.role,
       contextId: resolvedContextId,
+      runtimeResumeToken: params.uarResumeToken,
       status,
       data: params.stageFollowup ? { ...stored.data, stagedFollowup: true } : stored.data,
       modelId: message.modelId,

@@ -258,18 +258,14 @@ artifactBuildCompleted: scripts/packaging/artifact-build-completed.js
 releaseInfo:
   releaseNotes: |
     <!--LANG:en-->
-    The Boss 2.2.53
-    - Bundle Universal Agent Runtime 1.4.0-rc.7 and Prometheus Mini Skills 1.23.1.
-    - Install Throughline 0.2.0 with Storyteller, Project Wiring, and their local tools.
-    - Integrate Cherry Studio 2.2.6 updates for agent goals, local agents, and workspace archives.
-    - Preserve existing session bindings and database history during upgrade.
-    - Restore Windows shortcuts after an in-app update.
+    The Boss 2.2.54
+    - Install the bundled Prometheus CLI and other managed commands on Windows and prioritize them in new terminals.
+    - Refresh older Boss-managed command copies on upgrade and keep the system Node on PATH.
+    - Merge upstream improvements while retaining existing UAR session placement and conversation history.
 
     <!--LANG:zh-CN-->
-    The Boss 2.2.53
-    - 内置 Universal Agent Runtime 1.4.0-rc.7 和 Prometheus Mini Skills 1.23.1。
-    - 随应用安装 Throughline 0.2.0，包含 Storyteller、Project Wiring 和本地工具。
-    - 合并 Cherry Studio 2.2.6 中的智能体目标、本地智能体和工作区归档更新。
-    - 升级时保留现有会话绑定和数据库历史。
-    - 修复 Windows 应用内更新后快捷方式丢失的问题。
+    The Boss 2.2.54
+    - 在 Windows 上安装内置的 Prometheus CLI 和其他托管命令，并在新终端中优先使用这些命令。
+    - 升级时更新由 The Boss 管理的旧命令，并保留系统 Node 的 PATH 优先级。
+    - 合并上游改进，保留现有 UAR 会话绑定和对话历史。
     <!--LANG:END-->

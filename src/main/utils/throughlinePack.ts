@@ -212,13 +212,13 @@ else process.exitCode = result.status ?? 1;
     if (!(await writeOwnedShim(path.join(directory, 'throughline-runner.cjs'), runner, 0o644))) continue
     await writeOwnedShim(
       path.join(directory, 'boss-throughline'),
-      `#!/bin/sh\n# ${shimOwner}\ncommand_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$command_dir/${node}" "$command_dir/throughline-runner.cjs" "$@"\n`,
+      `#!/bin/sh\n# ${shimOwner}\ncommand_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$command_dir/../bin/${node}" "$command_dir/throughline-runner.cjs" "$@"\n`,
       0o755
     )
     if (process.platform === 'win32') {
       await writeOwnedShim(
         path.join(directory, 'boss-throughline.cmd'),
-        `@echo off\r\nrem ${shimOwner}\r\n"%~dp0node.exe" "%~dp0throughline-runner.cjs" %*\r\n`,
+        `@echo off\r\nrem ${shimOwner}\r\n"%~dp0..\\bin\\node.exe" "%~dp0throughline-runner.cjs" %*\r\n`,
         0o644
       )
     }

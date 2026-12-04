@@ -989,7 +989,7 @@ it('supersedes a prior Claude root only after a real post-/clear local prompt is
     signal: turn.abortController.signal
   })
   for await (const event of stream) {
-    if (event.type === 'error') throw event.error
+    if (event.type === 'error') throw 'error' in event ? event.error : new Error(event.errorText)
   }
   for (const listener of turn.listeners) {
     await listener.onDone?.({
@@ -1053,7 +1053,7 @@ it('keeps a prior Claude transcript claimed through post-/clear Codex /review un
           signal: turnInput.abortController?.signal ?? new AbortController().signal
         })
         for await (const event of stream) {
-          if (event.type === 'error') throw event.error
+          if (event.type === 'error') throw 'error' in event ? event.error : new Error(event.errorText)
         }
         for (const listener of turnInput.listeners) {
           await listener.onDone?.({
@@ -1106,7 +1106,7 @@ it('keeps a prior Claude transcript claimed through post-/clear Codex /review un
     signal: turn.abortController.signal
   })
   for await (const event of stream) {
-    if (event.type === 'error') throw event.error
+    if (event.type === 'error') throw 'error' in event ? event.error : new Error(event.errorText)
   }
   for (const listener of turn.listeners) {
     await listener.onDone?.({

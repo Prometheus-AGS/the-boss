@@ -8,7 +8,8 @@ const { parse } = require('yaml')
 const root = path.resolve(__dirname, '..')
 const include = fs.readFileSync(path.join(root, 'build', 'nsis-installer.nsh'), 'utf8')
 const uninstallCommand = include.match(/^\s*ExecWait .*--remove-managed-path.*$/m)?.[0].trim()
-if (!uninstallCommand) throw new Error('Managed PATH uninstall command is missing')
+const installCommand = include.match(/^\s*ExecWait .*--install-managed-path.*$/m)?.[0].trim()
+if (!installCommand || !uninstallCommand) throw new Error('Managed PATH installer or uninstall command is missing')
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'the-boss-nsis-'))
 const source = path.join(work, 'preflight.nsi')
@@ -21,6 +22,7 @@ OutFile "${output}"
 InstallDir "$TEMP\\The Boss"
 !define APP_EXECUTABLE_FILENAME "The Boss.exe"
 Section
+  ${installCommand}
   ${uninstallCommand}
 SectionEnd
 `

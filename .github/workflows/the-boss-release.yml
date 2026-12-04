@@ -231,6 +231,7 @@ jobs:
       - name: Publish installer to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BOSS_VERIFY_WINDOWS_UPGRADE: ${{ runner.os == 'Windows' }}
         run: node scripts/publish-installers.cjs
       - name: Record release runner capacity
         run: node scripts/release-capacity.cjs --platform ${{ matrix.platform }}-${{ matrix.arch }} --report-only

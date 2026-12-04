@@ -430,7 +430,15 @@ WHERE json_valid(`data`) = 1
 		OR json_type(`data`, '$.nativeSessionId') IS NOT NULL
 		OR json_type(`data`, '$.runtimeHistoryOnly') IS NOT NULL
 	);--> statement-breakpoint
-ALTER TABLE `agent_session_message` DROP COLUMN `runtime_resume_token`;--> statement-breakpoint
+-- The Boss retains externally bound UAR placement on product messages.
+UPDATE `agent_session_message`
+SET `runtime_resume_token` = NULL
+WHERE `runtime_resume_token` IS NOT NULL
+  AND `runtime_resume_token` NOT LIKE 'uarp1.%'
+  AND NOT EXISTS (
+    SELECT 1 FROM `agent_session` s JOIN `agent` a ON a.`id` = s.`agent_id`
+    WHERE s.`id` = `agent_session_message`.`session_id` AND a.`type` = 'uar'
+  );--> statement-breakpoint
 DROP TABLE `__legacy_ctx_backfill`;--> statement-breakpoint
 DROP TABLE `agent_runtime_backend`;--> statement-breakpoint
 PRAGMA foreign_keys=ON;

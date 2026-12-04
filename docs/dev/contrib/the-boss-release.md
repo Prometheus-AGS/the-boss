@@ -84,6 +84,12 @@ from this installed pack using the pack version, so launching an older app
 preserves a newer Mini installation. User-authored skills retain their ownership
 protection.
 
+### Managed command installation
+
+Windows NSIS registers the public CLIs for the installing user, and app startup retries registration for the active profile. On macOS, the first launch or upgrade updates the managed shell blocks. Open a fresh terminal after installation. The Boss places its command directory first among user entries and runs Mini Skills and Throughline with its private Node.
+
+Use **Repair PATH** to retry a blocked upgrade or locate a Windows machine-PATH executable that takes precedence. Cleanup is limited to Boss-owned command copies and registrations.
+
 ### Throughline startup installation
 
 The Boss ships the standalone Throughline release with Storyteller, Project

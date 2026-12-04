@@ -52,7 +52,7 @@ describe('agent thread model upgrade scale stress & EXPLAIN QUERY PLAN (AC10)', 
     'migrates 50,000+ messages, 100,000+ parts, 500+ contexts, 2,000-deep chains, and 20-way trees linearly with indexed query plans',
     { timeout: 60_000 },
     () => {
-      applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0044'), '0044_agent_provider_storage'))
+      applyMigrations(db, releaseBaselineFolder(join(tempDir, 'b0044'), '0046_agent_provider_storage'))
 
       const insertWs = sqlite.prepare(
         "INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at) VALUES (?, ?, ?, 'user', 'a0', 100, 100)"
