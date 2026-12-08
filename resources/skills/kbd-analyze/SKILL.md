@@ -9,6 +9,11 @@ metadata:
 
 # /kbd-analyze
 
+## Optional staged team
+
+Use the discovery roster's findings and open questions as inputs. Reference each retained finding in the Analyze handoff. If Analyze is skipped, pass the existing discovery references to Plan with the skip reason. [Staged roster procedure](../agent-team-creator/references/staged-roster.md)
+
+
 Run the **Analyze** phase of the KBD lifecycle — between Assess and Spec.
 
 ## What this does

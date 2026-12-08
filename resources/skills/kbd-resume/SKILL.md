@@ -9,12 +9,17 @@ metadata:
 
 # /kbd-resume
 
+## Optional staged team
+
+Read the accepted roster intent and current assignment generation on resume. Reconcile pending effects and check route fit and required project skill discovery before admitting the affected role. A previously accepted intent can be replayed by its original identity. Preserve ongoing siblings and carry forward their evidence. Read `roster-context` before resuming. Repeat the accepted intent on an uncertain response and reconcile the affected worker before another dispatch. [Staged roster procedure](../agent-team-creator/references/staged-roster.md)
+
+
 Resume an explicitly paused KBD run. A normal assistant response is never a
 resume signal.
 
 ## OpenSpec lifecycle preflight
 
-Before this stage, follow the [orchestrator preflight](../kbd-process-orchestrator/SKILL.md#openspec-lifecycle-preflight): use the pinned OpenSpec 2.0.0 CLI through the managed runner — session start runs the read-only `verify`; phase entry runs `refresh`, which updates existing KBD/OpenSpec projects — then use that same runner for OpenSpec commands. Retry a pending phase-entry refresh before OpenSpec work; preserve authored specs and task state. Phase scripts run this automatically, including canonical-runtime paths.
+Before this stage, follow the [orchestrator preflight](../kbd-process-orchestrator/SKILL.md#openspec-lifecycle-preflight): use the project-pinned OpenSpec CLI through the managed runner — session start runs the read-only `verify`; phase entry runs `refresh`, which updates existing KBD/OpenSpec projects — then use that same runner for OpenSpec commands. Retry a pending phase-entry refresh before OpenSpec work; preserve authored specs and task state. Phase scripts run this automatically, including canonical-runtime paths.
 
 ## Progress Signals (MANDATORY)
 

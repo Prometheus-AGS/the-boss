@@ -1,3 +1,6 @@
+import { relative, sep } from 'node:path';
+import { projectFile } from './project-files.mjs';
+import { block, covers, rows } from './lifecycle-policy.mjs';
 import { harnesses } from './types.mjs';
 import { validateTeam } from './validation.mjs';
 import { validateProvenance } from './handoff-provenance-validation.mjs';
@@ -167,6 +170,47 @@ export function validateState(value) {
     }
     return state;
 }
+// A glob can match any descendant of its last fully literal directory. Resolve
+// that directory the same way the managed writer resolves its own boundary.
+function legacyBoundary(project, claim) {
+    if (/^(?:[A-Za-z]:|[/\\])/.test(claim) || claim.includes('\\'))
+        return '';
+    const parts = [];
+    for (const part of claim.split('/')) {
+        if (part === '..')
+            return '';
+        if (!part || part === '.')
+            continue;
+        if (/[?*\[\]{}()!|]/u.test(part))
+            break;
+        parts.push(part);
+    }
+    if (!parts.length)
+        return '';
+    try {
+        return relative(project, projectFile(project, parts.join('/'))).split(sep).join('/').toLowerCase();
+    }
+    catch {
+        return '';
+    }
+}
+export function checkLegacyClaims(state) {
+    if (!state.lifecycle)
+        return;
+    const seats = rows(state.lifecycle.assignments, 'managed assignments');
+    const bound = new Set(seats.map(a => a.id));
+    const managed = seats.flatMap(a => strings(a.writeBoundaries, 'managed boundaries')).map(p => p.toLowerCase());
+    if (!managed.length)
+        return;
+    for (const task of state.tasks) {
+        if (task.status !== 'running' || bound.has(task.id))
+            continue;
+        const role = state.team.roles.find(r => r.id === task.owner);
+        const claims = role.owns.map(claim => legacyBoundary(text(state.lifecycle.project, 'project'), claim));
+        if (!claims.length || claims.some(base => !base || managed.some(path => covers(base, path) || covers(path, base))))
+            block('writer-conflict', 'Reconcile the running legacy ownership scope before granting this managed writer.');
+    }
+}
 export function validateMutation(before, after) {
     if (after.revision !== before.revision || after.team.id !== before.team.id)
         throw new Error('Callback may not change state revision or team identity');
@@ -174,6 +218,7 @@ export function validateMutation(before, after) {
     const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
     if (!same(before.events, after.events.slice(0, before.events.length)))
         throw new Error('Event history is append-only');
+    checkLegacyClaims(after);
     for (const old of before.tasks) {
         const next = after.tasks.find(task => task.id === old.id);
         if (!next)
@@ -187,6 +232,12 @@ export function validateMutation(before, after) {
         if (!same(old.kbd, next.kbd))
             throw new Error('Canonical task identity cannot be reassigned');
         const ownershipChanged = old.owner !== next.owner || old.harness !== next.harness;
+        const priorManaged = Array.isArray(before.lifecycle?.assignments) && before.lifecycle.assignments.some(a => object(a, 'roster assignment').id === old.id);
+        const addedEvents = after.events.slice(before.events.length);
+        if (priorManaged && (ownershipChanged || next.status === 'cancelled') && !addedEvents.some(e => e.kind === 'roster.applied'))
+            throw Error('Use the versioned roster intent to change an active assignment');
+        if (priorManaged && next.status === 'running' && old.status !== 'running' && !addedEvents.some(e => e.kind === 'roster.admitted' && e.detail.taskId === old.id))
+            throw Error('Verify assigned skills and route before role dispatch');
         const allowed = old.status === 'pending'
             ? ['pending', 'running', 'blocked', 'cancelled']
             : old.status === 'running'

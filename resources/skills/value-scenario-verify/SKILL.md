@@ -140,14 +140,44 @@ attempts, consumption and unresolved effects. Reread native readiness before
 another dispatch. The native terminal event records closure. See
 [the scenario admission procedure](../kbd-process-orchestrator/references/boundaries.md#working-one-open-item-at-a-time).
 
-For a legacy phase, write the existing `boundary-results.json` the mini evaluator already reads:
-`phase`, `projectId`, `runId`, `contractDigest`, `sourceDigests`, `scenarios`
-(each with `id`, `status`, `attempted`, `observed`, `evidence`), `executedBy`
-(`harness`, `version`, `model` of the session that ran the packet) and
-`budgetConsumption` (with its source and measured/estimate/unknown classes). Keep
-assertions and negative-control receipts linked from `evidence`. Do not derive
-fields from an exit code, and add no other ledger or schema field. Then (it also writes `closure.json` and
-`closure-packet.md`):
+Record observations through CLI flags. With native scenario admission, submit
+the enrolled checker's gate ID. Native readiness determines the result.
+
+```
+node "<package-root>/scripts/kbd-item-run.mjs" record --phase "<phase>" --item "<scenario>" --receipt "<checker-gate-id>"
+```
+
+For a legacy item attempt, name its own captured outputs and the production sources.
+For a legacy whole packet, use project-relative paths to the original runner output.
+Supply the observed verdict, what was attempted, and the actual observation.
+
+```
+node "<package-root>/scripts/kbd-item-run.mjs" record --phase "<phase>" --item "<scenario>" --verdict FAIL --attempted "<entry exercised>" --observed "<actual mismatch>" --evidence "<attempt output filename>" --source "<source file>"
+node "<package-root>/scripts/kbd-item-run.mjs" record-packet --phase "<phase>" --item "<scenario>" --verdict FAIL --attempted "<entry exercised>" --observed "<actual mismatch>" --evidence "<runner output path>" --source "<source file>"
+```
+
+Repeat `--evidence` for assertions and control observations, and `--source` for
+each relevant production input. A whole-packet `PASS` requires a bound `output-regex`
+oracle comparator with an anchored pattern in `oracle.observation`, and a
+separate anchored `negativeControl.expectedRejection`. Name the two actual
+captures with `--positive-evidence <path> --control-evidence <path>`. The
+positive capture must match the adopted oracle, and the control must miss it
+and match the adopted rejection. For narrative or exit-dependent predicates,
+use the signed item or enrolled checker receipt. An unusable oracle is
+`BLOCKED`. Add `--harness`, `--harness-version`, and
+`--model` for executor identity. For cumulative accounting, supply
+`--budget-source "<meter>"` and repeat `--budget timeMinutes=measured:4`
+for the reported dimensions (timeMinutes, toolCalls, repairAttempts, noProgress
+and tokens; measured or estimate). Unreported meters remain unknown.
+
+For a failed whole-packet build use `record-packet --phase "<phase>" --failed-build
+"<build-command-id>" --receipt "<gate receipt file>" --verdict BLOCKED` with
+the same observation, output and source flags. The writer links every dependent
+scenario to that receipt. An item run already preserves its own failed build
+in the attempt ledger. Include the original failure in the phase reflection.
+A later targeted repair uses the owner-authorized B5 item route.
+
+Read the goal decision before another dispatch. For accepted phase closure use:
 
 ```
 node "<package-root>/scripts/kbd-phase-close-eval.mjs" --phase "<phase>"

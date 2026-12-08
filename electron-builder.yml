@@ -29,6 +29,7 @@ files:
   - "!electron.vite.entries.config.ts"
   - "!.*"
   - "!components.json"
+  - "!oxlint.config.mts"
   - "!**/{.eslintignore,.eslintrc.js,.eslintrc.json,.eslintcache,root.eslint.config.js,eslint.config.js,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,eslint.config.mjs,dev-app-update.yml,CHANGELOG.md,README.md,.oxfmtrc.json}"
   - "!**/{.env,.env.*,.npmrc,pnpm-lock.yaml}"
   - "!**/{tsconfig.json,tsconfig.tsbuildinfo,tsconfig.node.json,tsconfig.web.json}"
@@ -259,14 +260,12 @@ artifactBuildCompleted: scripts/packaging/artifact-build-completed.js
 releaseInfo:
   releaseNotes: |
     <!--LANG:en-->
-    The Boss 2.2.54
-    - Install the bundled Prometheus CLI and other managed commands on Windows and prioritize them in new terminals.
-    - Refresh older Boss-managed command copies on upgrade and keep the system Node on PATH.
-    - Merge upstream improvements while retaining existing UAR session placement and conversation history.
+    The Boss 2.2.55
+    - Bundle Prometheus Skills Mini 1.25.0.
+    - Bring in upstream improvements to local agents, device pairing, chat, and database upgrades.
 
     <!--LANG:zh-CN-->
-    The Boss 2.2.54
-    - 在 Windows 上安装内置的 Prometheus CLI 和其他托管命令，并在新终端中优先使用这些命令。
-    - 升级时更新由 The Boss 管理的旧命令，并保留系统 Node 的 PATH 优先级。
-    - 合并上游改进，保留现有 UAR 会话绑定和对话历史。
+    The Boss 2.2.55
+    - 内置 Prometheus Skills Mini 1.25.0。
+    - 合并上游对本地智能体、设备配对、对话和数据库升级的改进。
     <!--LANG:END-->

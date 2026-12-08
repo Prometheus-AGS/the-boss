@@ -1,5 +1,9 @@
 [
   {
+    "version": "2.2.55",
+    "releaseNotes": "<!--LANG:en-->\nThe Boss 2.2.55\n- Bundle Prometheus Skills Mini 1.25.0.\n- Bring in upstream improvements to local agents, device pairing, chat, and database upgrades.\n\n<!--LANG:zh-CN-->\nThe Boss 2.2.55\n- 内置 Prometheus Skills Mini 1.25.0。\n- 合并上游对本地智能体、设备配对、对话和数据库升级的改进。\n<!--LANG:END-->"
+  },
+  {
     "version": "2.2.54",
     "releaseNotes": "<!--LANG:en-->\nThe Boss 2.2.54\n- Install the bundled Prometheus CLI and other managed commands on Windows and prioritize them in new terminals.\n- Refresh older Boss-managed command copies on upgrade and keep the system Node on PATH.\n- Merge upstream improvements while retaining existing UAR session placement and conversation history.\n\n<!--LANG:zh-CN-->\nThe Boss 2.2.54\n- 在 Windows 上安装内置的 Prometheus CLI 和其他托管命令，并在新终端中优先使用这些命令。\n- 升级时更新由 The Boss 管理的旧命令，并保留系统 Node 的 PATH 优先级。\n- 合并上游改进，保留现有 UAR 会话绑定和对话历史。\n<!--LANG:END-->"
   },

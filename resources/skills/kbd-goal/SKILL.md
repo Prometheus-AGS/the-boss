@@ -31,7 +31,7 @@ Reuse the current goal when one exists. Only create a goal when explicitly reque
 
 Load delivery-cadence. Initialize or resume the selected profile with mode `goal` and a binding identifying the existing goal, approved phase and canonical project. The profile controls delivery intervals, not architecture approval. Preserve native budgets and termination conditions.
 
-Use kbd-loop's dispatch procedure: complete the usable increment, BUILD it, RUN its actual function and fix errors before promoting work-ahead. No test suites at iteration boundaries. Native continuation owns repeated turns; without it, work in the current session and provide a durable resume command. A successful build is not runtime acceptance or goal completion.
+Use kbd-loop's dispatch procedure: complete the usable increment, BUILD it and RUN its actual function at B4. If B4 fails, record the original verdict and stop for the owner to authorize scoped B5 repair or close the goal unmet before promoting work-ahead. No test suites at iteration boundaries. Native continuation owns repeated turns; without it, work in the current session and provide a durable resume command. A successful build is not runtime acceptance or goal completion.
 
 All task transitions remain with kbd-apply; generated waypoints remain read-only. Notifications run only through registered trusted cadence handlers. Follow the profile's human review and publication policies without treating silence as approval.
 

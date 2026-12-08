@@ -219,6 +219,7 @@ describe('previewAgentSystemPrompt', () => {
         agentDataPath,
         effectiveLanguage: 'English',
         channelLinked: false,
+        genUiEnabled: application.get('PreferenceService').get('chat.gen_ui.enabled'),
         disabledTools: new Set(),
         knowledgeBaseScope: [],
         skillPaths: [application.getPath('feature.agents.skills', 'release-notes')]
@@ -251,6 +252,7 @@ describe('previewAgentSystemPrompt', () => {
         agentDataPath: path.join(application.getPath('feature.agents.data'), '{agent-id}'),
         effectiveLanguage: 'English',
         channelLinked: false,
+        genUiEnabled: application.get('PreferenceService').get('chat.gen_ui.enabled'),
         disabledTools: new Set(),
         knowledgeBaseScope: [],
         skillPaths: []
@@ -425,6 +427,7 @@ describe('previewAgentSystemPrompt', () => {
         agentDataPath,
         effectiveLanguage: 'English',
         channelLinked: false,
+        genUiEnabled: application.get('PreferenceService').get('chat.gen_ui.enabled'),
         disabledTools: new Set(),
         knowledgeBaseScope: [],
         skillPaths: [application.getPath('feature.agents.skills', 'release-notes')]

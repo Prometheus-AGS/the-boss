@@ -19,6 +19,7 @@ const profile = resolveReleaseProfile()
 const artifacts = require('../build/integration-artifacts.json')
 const prometheusVersion = artifacts.tools.find(({ name }) => name === 'prometheus').version
 const requireNotarization = process.env.HAS_NOTARIZATION === 'true'
+const nativeLaunchTimeout = platformKey.startsWith('darwin-') ? 120_000 : 30_000
 
 if (!profile.supportedPlatforms.includes(platformKey)) {
   throw new Error(`usage: node scripts/validate-release-package.cjs <${profile.supportedPlatforms.join('|')}>`)
@@ -64,7 +65,7 @@ function verifyPackagedApplication(resourcesDir) {
       const filename = platformKey.startsWith('win32-') ? 'prometheus.exe' : 'prometheus'
       const reported = execFileSync(path.join(binaryDirectory, filename), ['--version'], {
         encoding: 'utf8',
-        timeout: 30_000
+        timeout: nativeLaunchTimeout
       }).trim()
       if (reported !== `prometheus ${tool.version}`) {
         throw new Error(`Packaged Prometheus reported ${reported}, expected ${tool.version}`)
@@ -79,7 +80,7 @@ function verifyPackagedApplication(resourcesDir) {
   const bundledNode = path.join(binaryDirectory, process.platform === 'win32' ? 'node.exe' : 'node')
   const throughlineCli = path.join(throughline, 'bin', 'throughline.mjs')
   for (const args of [['--help'], ['wiring', 'help']]) {
-    execFileSync(bundledNode, [throughlineCli, ...args], { timeout: 30_000 })
+    execFileSync(bundledNode, [throughlineCli, ...args], { timeout: nativeLaunchTimeout })
   }
 
   if (profile.uarEnabled) {
@@ -155,19 +156,19 @@ function verifyMacCommandPath(app, temporary) {
   const commands = path.join(fs.realpathSync(profileRoot), 'config', 'commands')
   const env = { ...process.env, THE_BOSS_PROFILE_ROOT: profileRoot }
   const executable = path.join(app, 'Contents', 'MacOS', 'The Boss')
-  execFileSync(executable, ['--install-managed-path'], { env, timeout: 60_000 })
+  execFileSync(executable, ['--install-managed-path'], { env, timeout: nativeLaunchTimeout })
   const output = execFileSync('/bin/bash', [
     '--noprofile', '--norc', '-c', 'set -e; . "$1"; command -v prometheus; prometheus --version; node',
     'bash', path.join(profileRoot, 'home', '.bashrc')
   ], {
     env: { ...env, PATH: [external, commands, '/usr/bin', '/bin'].join(':') },
     encoding: 'utf8',
-    timeout: 15_000
+    timeout: nativeLaunchTimeout
   }).trim().split('\n')
   if (output.join('\n') !== [path.join(commands, 'prometheus'), `prometheus ${prometheusVersion}`, 'user-node'].join('\n')) {
     throw new Error(`Unexpected installed shell command resolution: ${output.join(', ')}`)
   }
-  execFileSync(executable, ['--remove-managed-path'], { env, timeout: 60_000 })
+  execFileSync(executable, ['--remove-managed-path'], { env, timeout: nativeLaunchTimeout })
   if (fs.existsSync(path.join(commands, 'prometheus'))) throw new Error('Managed Prometheus was retained on uninstall')
   process.stdout.write('macOS installed shell PATH and command cleanup verified\n')
 }

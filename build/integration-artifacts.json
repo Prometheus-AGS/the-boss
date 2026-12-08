@@ -24,7 +24,7 @@
     },
     "mini": {
       "repository": "Prometheus-AGS/prometheus-skills-mini",
-      "revision": "4d1138253e6b1d24afa2513f3076e4a41bd1d481"
+      "revision": "d0c6d0b6ca602618ea6affbd25e95446855e16f3"
     },
     "uar": {
       "repository": "Prometheus-AGS/universal-agent-runtime",

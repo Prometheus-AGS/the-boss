@@ -437,6 +437,29 @@ describe('runRestorePromotion', () => {
     expect(existsSync(stagingDir())).toBe(false)
   })
 
+  it('expires on a backup with the upstream 0042 hash at The Boss migration timestamp', async () => {
+    makeDb(livePath(), 'old')
+    makeDb(workPath(), 'new')
+    const upstream = {
+      folderMillis: 1795662594367,
+      hash: '9d6f8519588650f63310279138a9733d2ad03c4361c323fc50168f6d199bc9c6'
+    }
+    const sqlite = new Database(workPath())
+    try {
+      const update = sqlite.prepare('UPDATE __drizzle_migrations SET hash = ? WHERE created_at = ? AND hash != ?')
+      expect(update.run(upstream.hash, upstream.folderMillis, upstream.hash).changes).toBe(1)
+    } finally {
+      sqlite.close()
+    }
+    writeRestoreJournal(await buildJournal())
+
+    await runRestorePromotion()
+
+    expect(journalState()).toBe('expired')
+    expect(readMarker(livePath())).toBe('old')
+    expect(chainOf(livePath())).not.toContainEqual(upstream)
+  })
+
   it('expires on a forked chain (same length, one differing hash)', async () => {
     makeDb(livePath(), 'old')
     makeDb(workPath(), 'new')

@@ -465,6 +465,9 @@
         "exhaustion"
       ],
       "properties": {
+        "firstRunFailureLimit": { "type": "integer", "minimum": 0, "default": 1 },
+        "jobWaitMinutes": { "type": "integer", "minimum": 1, "default": 10 },
+        "jobFollowUpChecks": { "type": "integer", "minimum": 0, "default": 2 },
         "timeMinutes": {
           "type": "integer",
           "minimum": 1
