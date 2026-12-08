@@ -248,6 +248,7 @@ export class CodexSessionHost extends LocalConnection {
         if (this.session) this.events.push({ type: 'local-session-info', info: this.session.info })
         return
       case 'thread-changed':
+        this.clearBackgroundState()
         if (this.commandHead) {
           try {
             this.branchHead = this.switchLocalContext(this.commandHead, event.threadId)
@@ -632,15 +633,13 @@ export class CodexSessionHost extends LocalConnection {
     for (const flow of this.subagentFlows.values()) this.closeSubagentFlowContent(flow)
   }
 
-  private clearSubagentState(includeDetached = false) {
+  private clearBackgroundState() {
     this.closeAllSubagentFlows()
     this.subagents.clear()
     this.subagentFlows.clear()
     this.pendingSubagentEvents.clear()
-    if (includeDetached) {
-      this.detachedTools.clear()
-      this.failedDetachedTaskIds.clear()
-    }
+    this.detachedTools.clear()
+    this.failedDetachedTaskIds.clear()
     this.publishBackgroundTasks()
   }
 
@@ -936,7 +935,6 @@ export class CodexSessionHost extends LocalConnection {
   async send(input: AgentRuntimeUserInput) {
     const session = this.connected
     const content = await localContent(input, session.info.images)
-    this.clearSubagentState()
     this.codexTools.clear()
     this.begin(input)
     this.branchHead = input.message.id
@@ -969,10 +967,10 @@ export class CodexSessionHost extends LocalConnection {
     void this.session?.interrupt().catch(() => {})
     if (this.active) await this.waitForTurn()
     await this.session?.close()
-    this.clearSubagentState(true)
+    this.clearBackgroundState()
   }
   protected override dispose() {
-    this.clearSubagentState(true)
+    this.clearBackgroundState()
     this.codexTools.clear()
     void this.browser?.dispose().catch(() => {})
     this.browser = undefined
