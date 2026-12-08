@@ -5,7 +5,11 @@ const path = require('path')
 
 const { readProjectBuildMetadata, replacePackagedBetterSqlite3 } = require('../linux-native/compat')
 const { resolveReleaseProfile } = require('../release-profile.cjs')
-const { assertPackagedUarPayloadAbsent, verifyAndProbePackagedUarPayload } = require('../uar-payload-integrity.cjs')
+const {
+  assertPackagedUarPayloadAbsent,
+  verifyAndProbePackagedUarPayload,
+  verifyPackagedUarPayload
+} = require('../uar-payload-integrity.cjs')
 
 function verifyPackagedUarSidecar(context, platform) {
   const arch = context.arch === Arch.arm64 ? 'arm64' : context.arch === Arch.x64 ? 'x64' : null
@@ -17,8 +21,15 @@ function verifyPackagedUarSidecar(context, platform) {
       ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
       : path.join(context.appOutDir, 'resources')
   const profile = resolveReleaseProfile()
-  if (profile.uarEnabled) verifyAndProbePackagedUarPayload(resourcesDir, platformKey, { localUar: profile.localUar })
-  else assertPackagedUarPayloadAbsent(resourcesDir, platformKey)
+  const options = { localUar: profile.localUar }
+  if (!profile.uarEnabled) {
+    assertPackagedUarPayloadAbsent(resourcesDir, platformKey)
+  } else if (platform === 'mac') {
+    // Check the pinned bytes here. The signed DMG validator exercises the launch.
+    verifyPackagedUarPayload(resourcesDir, platformKey, options)
+  } else {
+    verifyAndProbePackagedUarPayload(resourcesDir, platformKey, options)
+  }
 }
 
 function verifyPackagedClaudeCli(context, platform) {

@@ -1,48 +1,56 @@
-:root {
-  --font-family:
-    var(--app-user-font-family, Ubuntu), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, Oxygen,
-    Cantarell, 'Open Sans', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
+@layer properties, theme, base, components, utilities, app;
 
-  --font-family-serif:
-    var(--app-user-font-family, serif), serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Ubuntu, Roboto,
-    Oxygen, Cantarell, 'Open Sans', 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
+@import '../fonts/ubuntu/ubuntu.css' layer(app);
+@import '../fonts/country-flag-fonts/flag.css' layer(app);
 
-  --code-font-family:
-    var(--app-user-code-font-family, 'Cascadia Code'), 'Fira Code', 'Consolas', Menlo, Courier, monospace;
+@layer app {
+  :root {
+    --font-family:
+      var(--app-user-font-family, Ubuntu), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, Oxygen,
+      Cantarell, 'Open Sans', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+      'Segoe UI Symbol', 'Noto Color Emoji';
 
-  /*
-   * Brand type system (Brand Guide v2.2, §03) — four fonts, four roles.
-   * These sit alongside --font-family, which the user can override in
-   * settings; the role tokens are brand-owned and are not user-configurable.
-   * Each falls back through the bundled Ubuntu face and then the system
-   * stack, so surfaces stay correct before the brand faces are vendored.
-   */
-  --font-family-display: 'Space Grotesk', Ubuntu, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-family-ui: 'Inter', Ubuntu, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-family-body: 'Roboto', Ubuntu, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-family-mono: 'JetBrains Mono', var(--code-font-family);
+    --font-family-serif:
+      var(--app-user-font-family, serif), serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Ubuntu,
+      Roboto, Oxygen, Cantarell, 'Open Sans', 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji',
+      'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-  /* Display scale — H1 48px/700 at -0.03em, leading 1.05 (guide §03). */
-  --display-tracking: -0.03em;
-  --display-leading: 1.05;
+    --code-font-family:
+      var(--app-user-code-font-family, 'Cascadia Code'), 'Fira Code', 'Consolas', Menlo, Courier, monospace;
 
-  /* Eyebrow/overline — uppercase, wide tracking, ember (guide §03). */
-  --overline-tracking: 0.12em;
-}
+    /*
+     * Brand type system (Brand Guide v2.2, §03) — four fonts, four roles.
+     * These sit alongside --font-family, which the user can override in
+     * settings; the role tokens are brand-owned and are not user-configurable.
+     * Each falls back through the bundled Ubuntu face and then the system
+     * stack, so surfaces stay correct before the brand faces are vendored.
+     */
+    --font-family-display:
+      'Space Grotesk', Ubuntu, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-family-ui: 'Inter', Ubuntu, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-family-body: 'Roboto', Ubuntu, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-family-mono: 'JetBrains Mono', var(--code-font-family);
 
-/* Windows系统专用字体配置 */
-body[os='windows'] {
-  --font-family:
-    var(--app-user-font-family, 'Microsoft YaHei UI'), 'Microsoft YaHei', 'Segoe UI', system-ui,
-    'Twemoji Country Flags', Ubuntu, -apple-system, BlinkMacSystemFont, Roboto, Oxygen, Cantarell, 'Open Sans',
-    'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+    /* Display scale — H1 48px/700 at -0.03em, leading 1.05 (guide §03). */
+    --display-tracking: -0.03em;
+    --display-leading: 1.05;
 
-  --code-font-family:
-    var(--app-user-code-font-family, 'Cascadia Code'), 'Fira Code', 'Consolas', 'Sarasa Mono SC', 'Microsoft YaHei UI',
-    Courier, monospace;
+    /* Eyebrow/overline — uppercase, wide tracking, ember (guide §03). */
+    --overline-tracking: 0.12em;
+  }
+
+  /* Windows系统专用字体配置 */
+  body[os='windows'] {
+    --font-family:
+      var(--app-user-font-family, 'Microsoft YaHei UI'), 'Microsoft YaHei', 'Segoe UI', system-ui,
+      'Twemoji Country Flags', Ubuntu, -apple-system, BlinkMacSystemFont, Roboto, Oxygen, Cantarell, 'Open Sans',
+      'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+      'Noto Color Emoji';
+
+    --code-font-family:
+      var(--app-user-code-font-family, 'Cascadia Code'), 'Fira Code', 'Consolas', 'Sarasa Mono SC',
+      'Microsoft YaHei UI', Courier, monospace;
+  }
 }
 
 /*

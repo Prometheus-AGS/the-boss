@@ -10,6 +10,11 @@ metadata:
 
 # Agent Team Manager
 
+## Optional staged team
+
+For staged assignments, inspect roster-assess, preview an intent and apply the accepted revision through the creator CLI. Use roster-start for admission. Transfer or retire a writer only after its worker is fenced and its effects reconciled. Retry an uncertain apply with the identical intent and payload. Preserve independent work, remaining budgets and receipts. Use `roster-diff` to compare assignments, `roster-preview` to check the intent, `roster-effect` to reserve effect IDs and `roster-account` to record observed usage. [Staged roster procedure](../agent-team-creator/references/staged-roster.md)
+
+
 Locate the existing team state and load the companion `agent-team-creator` skill.
 Use its compiled `<agent-team-creator>/scripts/cli.mjs`; do not recreate its runtime. If that companion
 is absent, report the missing package and resolve it through the authorized skill

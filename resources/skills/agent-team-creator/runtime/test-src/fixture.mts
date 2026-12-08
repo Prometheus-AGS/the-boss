@@ -15,6 +15,7 @@ export function fixture() {
   const root = fs.mkdtempSync(path.join(scratch, 'team-cli-'));
   const scripts = path.join(root, 'copied skill', 'scripts');
   fs.cpSync(path.join(skillRoot, 'scripts'), scripts, { recursive: true });
+  fs.cpSync(path.join(skillRoot, 'vendor'), path.join(root, 'copied skill', 'vendor'), { recursive: true });
   const cli = path.join(scripts, 'cli.mjs');
   const state = path.join(root, 'state.json');
   function request(input: unknown): string {

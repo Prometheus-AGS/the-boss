@@ -1,5 +1,5 @@
 import { t } from 'i18next'
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo } from 'react'
 
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
@@ -46,8 +46,33 @@ import { PrivacyPolicyUpdateGate } from './privacy/PrivacyPolicyUpdateGate'
 const logger = loggerService.withContext('MainApp')
 const OnboardingPage = lazy(() => import('./onboarding/OnboardingPage'))
 
-// MainWindowRuntime removes the HTML boot spinner as soon as it mounts, so a suspended first-run
-// screen needs its own stand-in or the window goes blank. Mirrors main/index.html's `#spinner`.
+function MainContentReady(): null {
+  useLayoutEffect(() => {
+    const logo = document.getElementById('spinner')
+    if (logo) {
+      logo.remove()
+      // oxlint-disable-next-line syntax/no-restricted-syntax -- Paired with the startup timer in index.html.
+      console.timeEnd('init')
+    }
+    void ipcApi.request('window.main.report_startup_state', 'mounted')
+    // Let Chromium paint the committed screen before revealing the native window.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => void ipcApi.request('window.main.report_startup_state', 'painted'))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return null
+}
+
+function MainWindowFatalFallback(props: React.ComponentProps<typeof WindowFatalFallback>) {
+  return (
+    <>
+      <WindowFatalFallback {...props} />
+      <MainContentReady />
+    </>
+  )
+}
+
 function BootFallback(): React.ReactElement {
   return (
     <div className="fixed inset-0 flex items-center justify-center">
@@ -112,17 +137,6 @@ function MainWindowRuntime({ canNotifyUarDiscovery }: { canNotifyUarDiscovery: b
     )
   }, [])
 
-  // Main-only: tear down the HTML boot spinner and end the `init` timer. Both are
-  // paired with markup only main/index.html creates (`#spinner`, `console.time`), so
-  // this must never run in another window.
-  useEffect(() => {
-    document.getElementById('spinner')?.remove()
-    // Paired with `console.time('init')` in index.html's bootstrap script; a DevTools
-    // timer for dev DX, not a production log — loggerService is not apt.
-    // eslint-disable-next-line no-restricted-syntax
-    console.timeEnd('init')
-  }, [])
-
   useAppUpdateHandler()
   useAutoBackupEvents()
   useStorageMonitorNotification()
@@ -160,9 +174,13 @@ export function MainWindowContent(): React.ReactElement {
           {providerSetupStatus === 'pending' ? (
             <Suspense fallback={<BootFallback />}>
               <OnboardingPage />
+              <MainContentReady />
             </Suspense>
           ) : (
-            <AppShell />
+            <>
+              <AppShell />
+              <MainContentReady />
+            </>
           )}
           <MainWindowRuntime canNotifyUarDiscovery={providerSetupStatus !== 'pending' && !privacyGateOpen} />
           <ConversationNotificationRuntime />
@@ -185,7 +203,7 @@ function MainApp(): React.ReactElement {
   return (
     // The boundary must stay the ANCESTOR of every provider so a provider throwing
     // during render (e.g. reading preferences) falls back instead of white-screening.
-    <ErrorBoundary fallbackComponent={WindowFatalFallback}>
+    <ErrorBoundary fallbackComponent={MainWindowFatalFallback}>
       <ThemeProvider>
         <CodeStyleProvider>
           <FileEditSessionProvider>

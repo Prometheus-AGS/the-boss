@@ -19,7 +19,7 @@ Initialize the KBD orchestrator for the **current project**.
 
 ## OpenSpec lifecycle preflight
 
-Before this stage, follow the [orchestrator preflight](../kbd-process-orchestrator/SKILL.md#openspec-lifecycle-preflight): use the pinned OpenSpec 2.1.0 CLI through the managed runner — session start runs the read-only `verify`; phase entry runs `refresh`, which updates existing KBD/OpenSpec projects — then use that same runner for OpenSpec commands. Retry a pending phase-entry refresh before OpenSpec work; preserve authored specs and task state. Phase scripts run this automatically, including canonical-runtime paths.
+Before this stage, follow the [orchestrator preflight](../kbd-process-orchestrator/SKILL.md#openspec-lifecycle-preflight): use the pinned OpenSpec 2.3.0 CLI through the managed runner — session start runs the read-only `verify`; phase entry runs `refresh`, which updates existing KBD/OpenSpec projects — then use that same runner for OpenSpec commands. Retry a pending phase-entry refresh before OpenSpec work; preserve authored specs and task state. Phase scripts run this automatically, including canonical-runtime paths.
 
 ## What this does
 
@@ -103,7 +103,7 @@ Check in order:
 
 ### Step 4a: Spec engine
 
-OpenSpec (2.0.0, pack-pinned) is the primary spec engine; GitHub Spec Kit is the supported
+OpenSpec (pack-pinned) is the primary spec engine; GitHub Spec Kit is the supported
 backup. Take `--spec-engine openspec|speckit|native-kbd` (default `openspec`)
 and record the choice as `"specBackend"` in `project.json`.
 

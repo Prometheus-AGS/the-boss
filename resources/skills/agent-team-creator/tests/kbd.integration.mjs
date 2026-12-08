@@ -36,14 +36,16 @@ function canonical(f) {
     };
     const initial = cli('status', '--json');
     assert.equal(initial.runtimeInitialized, false);
-    assert.ok(initial.runtimePath.startsWith(data + path.sep), 'canonical storage must remain inside the fixture');
+    // The read-only status command leaves an uninitialized project unregistered.
+    cli('phase', 'create', '--command-id', 'team-phase-create', '--id', 'phase-id', '--slug', 'phase-slug', '--title', 'Team fixture phase');
     const registry = cli('projects', '--json');
     const registered = Object.keys(registry.replicas);
     assert.equal(registered.length, 1, 'isolated registry must contain only the test checkout');
     assert.equal(fs.realpathSync(registered[0]), fs.realpathSync(root), 'discovery must stop at the fixture marker');
     const manifest = JSON.parse(fs.readFileSync(path.join(root, '.prometheus', 'project.json'), 'utf8'));
     assert.equal(registry.replicas[registered[0]].projectId, manifest.projectId);
-    cli('phase', 'create', '--command-id', 'team-phase-create', '--id', 'phase-id', '--slug', 'phase-slug', '--title', 'Team fixture phase');
+    const ledger = path.join(data, 'prometheus', 'kbd', 'projects', manifest.projectId, 'project.loro');
+    assert.ok(fs.statSync(ledger).isFile(), 'canonical storage must remain inside the fixture');
     cli('phase', 'activate', '--command-id', 'team-phase-activate', '--id', 'phase-id');
     cli('change', 'register', '--command-id', 'team-change-register', '--phase', 'phase-id', '--id', 'change-id', '--title', 'Team fixture change');
     cli('task', 'register', '--command-id', 'team-task-register', '--phase', 'phase-id', '--change', 'change-id', '--id', 'task-id', '--title', 'Team fixture task');

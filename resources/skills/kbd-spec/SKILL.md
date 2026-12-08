@@ -27,7 +27,7 @@ that portability capability does not override this repository’s OpenSpec
 policy. Detection honors the explicit pin first, then change-local evidence,
 then repository evidence; an empty result is not a native-kbd default. When
 nothing resolves — no pin, no `openspec/`, no Spec Kit tree and no native
-changes — initialize OpenSpec (2.0.0, pack-pinned) with
+changes — initialize OpenSpec (pack-pinned) with
 `node "<mini-pack-root>/lib/platform/openspec/cli.mjs" init --project "<project-root>"` and set
 `"specBackend": "openspec"` in `project.json`, unless the operator chose Spec
 Kit (see `/kbd-init --spec-engine`). Every `Scenario:` carries a WHEN (or

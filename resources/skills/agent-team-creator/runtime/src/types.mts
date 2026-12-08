@@ -141,6 +141,7 @@ export interface MemoryEntry {
   author?: ObjectValue;
 }
 export interface TeamState {
+  lifecycle?: ObjectValue;
   schemaVersion: 1;
   revision: number;
   team: Team;

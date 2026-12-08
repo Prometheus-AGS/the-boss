@@ -27,9 +27,9 @@ function bundle(ids = ['alpha', 'beta']) {
 
 const entry = () => ({ content: 'Keep review evidence separate from implementation claims.', scope: 'team:example', provenance: { evidence: ['review-note'], task: 'documentation' } });
 const stateBytes = (f: ReturnType<typeof fixture>) => fs.readFileSync(f.state);
-function initialize(f: ReturnType<typeof fixture>) {
+function initialize(f: ReturnType<typeof fixture>, projectId?: string) {
   f.call('init', { state: f.state, team: team() });
-  return f.call('memory-queue', { state: f.state, expectedRevision: 0, entry: entry() });
+  return f.call('memory-queue', { state: f.state, expectedRevision: 0, projectId, entry: entry() });
 }
 
 async function closedPort(): Promise<number> {
@@ -182,7 +182,7 @@ test('memory queue is durable across CLI restarts, idempotent, scoped, and refus
 
 test('no memory service preserves queued content and durable unavailable receipt', t => {
   const f = fixture(); t.after(f.close);
-  const queued = initialize(f), id = queued.outbox[0].id;
+  const queued = initialize(f, 'fixture-project'), id = queued.outbox[0].id;
   const result = f.call('memory-publish', { state: f.state, expectedRevision: 1, publication: { id } });
   assert.equal(result.publication.status, 'queued');
   assert.equal(result.publication.receipt.uncertain, false);
@@ -196,10 +196,10 @@ test('no memory service preserves queued content and durable unavailable receipt
 
 test('closed real loopback endpoint preserves durable uncertainty and requires explicit retry', async t => {
   const f = fixture(); t.after(f.close);
-  const queued = initialize(f), id = queued.outbox[0].id;
+  const queued = initialize(f, 'fixture-project'), id = queued.outbox[0].id;
   const port = await closedPort();
   const publication = { id, provider: 'surreal-memory', url: `http://127.0.0.1:${port}/api/v1/memory/`, timeoutMs: 1000,
-    scopeMapping: { scope: 'team:example', agentId: 'fixture-agent', userId: 'anonymous' } };
+    scopeMapping: { scope: 'team:example', agentId: 'fixture-agent', userId: 'fixture-project' } };
   const failed = f.call('memory-publish', { state: f.state, expectedRevision: 1, publication });
   assert.equal(failed.publication.status, 'queued');
   assert.equal(failed.publication.receipt.uncertain, true, 'transport failures are conservatively uncertain');
@@ -225,7 +225,7 @@ test('closed real loopback endpoint preserves durable uncertainty and requires e
 
 test('invalid memory scope mapping, unsupported KBD reference and credentials cannot change durable state', t => {
   const f = fixture(); t.after(f.close);
-  const queued = initialize(f), id = queued.outbox[0].id;
+  const queued = initialize(f, 'fixture-project'), id = queued.outbox[0].id;
   const before = stateBytes(f);
   assert.match(f.call('memory-publish', { state: f.state, expectedRevision: 1, publication: {
     id, provider: 'surreal-memory', url: 'http://127.0.0.1:1/api/v1/memory/', scopeMapping: { scope: 'team:wrong', agentId: 'fixture-agent' },

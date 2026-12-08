@@ -9,6 +9,11 @@ metadata:
 
 # /kbd-assess
 
+## Optional staged team
+
+For an opt-in staged team, record the operator goal or the story ID, revision and review status. Use the creator's roster preview before starting discovery seats. Give each authorized specialist a question, a disjoint findings artifact, a budget and a stop condition. Carry the roster revision, findings, assumptions and open questions into the assessment. One lead can complete this step. Use `roster-draft` to inspect the bounded discovery lineup. [Staged roster procedure](../agent-team-creator/references/staged-roster.md)
+
+
 ## User goals, value, and business rules
 
 Always think in terms of user goals and value—not in tests or assumptions.
@@ -30,7 +35,7 @@ Run the **Assess** phase of the KBD lifecycle for any project.
 
 ## OpenSpec lifecycle preflight
 
-Before this stage, follow the [orchestrator preflight](../kbd-process-orchestrator/SKILL.md#openspec-lifecycle-preflight): use the pinned OpenSpec 2.0.0 CLI through the managed runner — session start runs the read-only `verify`; phase entry runs `refresh`, which updates existing KBD/OpenSpec projects — then use that same runner for OpenSpec commands. Retry a pending phase-entry refresh before OpenSpec work; preserve authored specs and task state. Phase scripts run this automatically, including canonical-runtime paths.
+Before this stage, follow the [orchestrator preflight](../kbd-process-orchestrator/SKILL.md#openspec-lifecycle-preflight): use the project-pinned OpenSpec CLI through the managed runner — session start runs the read-only `verify`; phase entry runs `refresh`, which updates existing KBD/OpenSpec projects — then use that same runner for OpenSpec commands. Retry a pending phase-entry refresh before OpenSpec work; preserve authored specs and task state. Phase scripts run this automatically, including canonical-runtime paths.
 
 ## Start from the user's Before story
 

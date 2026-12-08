@@ -10,6 +10,11 @@ metadata:
 
 # Agent Team Creator
 
+## Optional staged team
+
+For staged work, start with the goal or versioned story and a single lead. Add discovery seats only for bounded, independent questions. Preview their approved briefs and apply an authorized discovery intent. Carry the resulting revision, findings and open questions into Plan. Use the same state to reconcile the lineup when the accepted scope changes. Use `roster-draft` or `guide` with the discovery checkpoint. Inspect `skill-plan` for the selected project and `skill-stage` for approved inert review material. [Staged roster procedure](references/staged-roster.md)
+
+
 Help the user choose a useful team, then create inspectable definitions. A role
 describes responsibility; a skill provides reusable instructions; a model supplies
 capability; a harness owns execution. Do not turn these into one interchangeable

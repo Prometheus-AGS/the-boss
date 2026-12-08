@@ -1,3 +1,4 @@
+import { LifecycleBlock } from './lifecycle-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { harness, integer, object, owner, strings, text, validateState } from './state-validation.mjs';
 export function recordEvent(state, kind, detail) {
@@ -8,6 +9,9 @@ export function checkedTask(state, input) {
     const task = state.tasks.find(candidate => candidate.id === id);
     if (!task)
         throw new Error(`Unknown task: ${id}`);
+    const binding = Array.isArray(state.lifecycle?.assignments) ? state.lifecycle.assignments.map(a => object(a, 'assignment')).find(a => a.id === id) : undefined;
+    if (binding && (binding.owner !== input.owner || binding.generation !== input.generation))
+        throw new LifecycleBlock('stale-result', 'Use the accepted generation for this assignment or submit a read-only note.');
     if (owner(state, input.owner) !== task.owner)
         throw new Error(`Task ${id} belongs to ${task.owner}`);
     if (integer(input.expectedTaskRevision, 'expectedTaskRevision') !== task.revision)

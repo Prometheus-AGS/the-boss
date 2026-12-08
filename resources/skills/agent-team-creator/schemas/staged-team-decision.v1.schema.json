@@ -1,0 +1,381 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:prometheus:staged-agent-team-lifecycle:v1",
+  "title": "Portable team lifecycle decision",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "staged-agent-team-lifecycle/v1"
+    },
+    "checkpoint": {
+      "enum": [
+        "discovery",
+        "plan",
+        "execute"
+      ]
+    },
+    "teamId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "decision": {
+      "enum": [
+        "ready",
+        "suggested",
+        "blocked",
+        "applied",
+        "replayed"
+      ]
+    },
+    "reasonCode": {
+      "enum": [
+        "single-agent",
+        "discovery-authorized",
+        "story-draft",
+        "story-stale",
+        "plan-reconciled",
+        "review-suggested",
+        "transfer-applied",
+        "intent-replayed",
+        "intent-conflict",
+        "revision-conflict",
+        "writer-conflict",
+        "worker-active",
+        "effect-uncertain",
+        "stale-result",
+        "amendment-required",
+        "route-selected",
+        "route-unauthorized",
+        "route-policy",
+        "route-context",
+        "route-budget",
+        "route-binding",
+        "route-capability",
+        "route-independence",
+        "skill-present",
+        "skill-installed",
+        "skill-not-visible",
+        "skill-version-conflict",
+        "skill-cache-miss",
+        "skill-digest-mismatch",
+        "skill-denied",
+        "skill-format",
+        "skill-provenance",
+        "skill-effects",
+        "skill-dependency",
+        "skill-no-benefit",
+        "skill-unsupported",
+        "skill-optional"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "recovery": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/assignment"
+      }
+    },
+    "origin": {
+      "$ref": "#/$defs/origin"
+    },
+    "intent": {
+      "$ref": "#/$defs/intent"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "checkpoint",
+    "teamId",
+    "revision",
+    "decision",
+    "reasonCode",
+    "evidence",
+    "recovery",
+    "assignments"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "origin": {
+      "type": "object",
+      "properties": {
+        "storyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "reviewed"
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "storyId",
+        "revision",
+        "status",
+        "stale"
+      ],
+      "additionalProperties": false
+    },
+    "intent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "keep",
+              "add",
+              "remove",
+              "reassign",
+              "split",
+              "merge",
+              "change-route",
+              "scale-down"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "expectedRevision",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "contextTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasoningTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quota": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "costMicros": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "contextTokens",
+        "outputTokens",
+        "reasoningTokens",
+        "seconds",
+        "retries",
+        "quota",
+        "costMicros"
+      ],
+      "additionalProperties": false
+    },
+    "skill": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "reviewRef": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "digest",
+        "source",
+        "revision",
+        "required",
+        "reviewRef"
+      ],
+      "additionalProperties": false
+    },
+    "assignment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "writeBoundaries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allowedTools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allowedEffects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stopCondition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "routeRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budget": {
+          "$ref": "#/$defs/budget"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skill"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "owner",
+        "generation",
+        "harness",
+        "objective",
+        "question",
+        "inputs",
+        "outputs",
+        "evidence",
+        "dependsOn",
+        "scope",
+        "writeBoundaries",
+        "allowedTools",
+        "allowedEffects",
+        "stopCondition",
+        "routeRef",
+        "budget",
+        "skills"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

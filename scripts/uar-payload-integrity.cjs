@@ -185,7 +185,8 @@ function probePackagedUarSidecar(executable, payloadDir, platformKey) {
     cwd: payloadDir,
     ...(!isWindows ? { input: 'invalid-launch-token\n' } : {}),
     encoding: 'utf8',
-    timeout: 30_000,
+    // macOS can delay the first launch while it verifies a newly copied native executable.
+    timeout: platformKey.startsWith('darwin-') ? 120_000 : 30_000,
     windowsHide: true
   })
   if (result.error) throw new Error(`Packaged UAR sidecar could not launch for ${platformKey}: ${result.error.message}`)

@@ -104,6 +104,10 @@ node "<package-root>/scripts/kbd-spec-delta-digest.mjs" --phase "<phase>"
 Readiness recomputes it and returns `REJECT-STALE` when a bound requirement
 changed after adoption; adopt the new deltas through a signed amendment.
 
+## Goal session budgets
+
+Declare `budgets.firstRunFailureLimit` (default 1), `budgets.jobWaitMinutes` (default 10) and `budgets.jobFollowUpChecks` (default 2) for goal sessions. Waiting stops at the earlier limit. A different finite wait can be adopted for a known long-running job. Each first-run oracle failure or distinct failed prerequisite counts once. Its blocked dependents add zero. Exceeding the threshold stops the session and preserves all verdicts.
+
 ## Digest normalization (frozen per contract)
 
 ```
