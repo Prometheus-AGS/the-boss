@@ -91,6 +91,19 @@ describe('CodexSessionHost subagent projection', () => {
         model: 'gpt-6.2-sol',
         status: 'running'
       })
+      emitSessionEvent?.({ type: 'finished', reason: 'stop' })
+      await vi.waitFor(() => {
+        expect(events).toContainEqual({ type: 'turn-complete', finishReason: 'stop' })
+      })
+      const originalProjection = events.find(
+        (event): event is Extract<AgentRuntimeEvent, { type: 'message-projection' }> =>
+          event.type === 'message-projection' && event.toolOwner?.toolCallId === 'call_spawn_1'
+      )
+      const originalMessageId = originalProjection?.projection.messages[0]?.id
+      expect(originalMessageId).toBeDefined()
+      await connection.send({
+        message: { id: 'user-msg-2', data: { parts: [{ type: 'text', text: 'Next question' }] } }
+      } as AgentRuntimeUserInput)
 
       emitSessionEvent?.({
         type: 'subagent-item',
@@ -126,6 +139,18 @@ describe('CodexSessionHost subagent projection', () => {
           text: 'Main process lives under src/main.'
         }
       })
+      await vi.waitFor(() => {
+        expect(events.filter((event) => event.type === 'background-tasks').at(-1)).toMatchObject({
+          tasks: [{ id: 'child-arch-1', toolCallId: 'call_spawn_1' }]
+        })
+        expect(events).toContainEqual(
+          expect.objectContaining({
+            type: 'message.parts',
+            ref: expect.objectContaining({ id: originalMessageId }),
+            changes: [expect.objectContaining({ type: 'append', text: 'Main process lives under src/main.' })]
+          })
+        )
+      })
 
       emitSessionEvent?.({
         type: 'subagent-update',
@@ -140,7 +165,7 @@ describe('CodexSessionHost subagent projection', () => {
       emitSessionEvent?.({ type: 'finished', reason: 'stop' })
 
       await vi.waitFor(() => {
-        expect(events.some((event) => event.type === 'turn-complete')).toBe(true)
+        expect(events.filter((event) => event.type === 'turn-complete')).toHaveLength(2)
       })
 
       const taskEvents = events
@@ -167,6 +192,10 @@ describe('CodexSessionHost subagent projection', () => {
         status: 'completed'
       })
       expect(taskEvents.at(-1)?.activeText).toBeUndefined()
+      expect(events.filter((event) => event.type === 'background-tasks').at(-1)).toEqual({
+        type: 'background-tasks',
+        tasks: []
+      })
 
       expect(
         events.some(
@@ -198,6 +227,21 @@ describe('CodexSessionHost subagent projection', () => {
             edit.value.state === 'output-available'
         )
       ).toBe(true)
+
+      emitSessionEvent?.({ type: 'subagent-update', threadId: 'old-thread-child', status: 'running' })
+      await vi.waitFor(() => {
+        expect(events.filter((event) => event.type === 'background-tasks').at(-1)).toMatchObject({
+          tasks: [{ id: 'old-thread-child' }]
+        })
+      })
+      emitSessionEvent?.({ type: 'thread-changed', threadId: 'new-thread' })
+      await vi.waitFor(() => {
+        expect(events.filter((event) => event.type === 'background-tasks').at(-1)).toEqual({
+          type: 'background-tasks',
+          tasks: []
+        })
+        expect(events.filter((event) => event.type === 'background-work-state').at(-1)).toMatchObject({ active: false })
+      })
     } finally {
       await connection.close()
       await drained
